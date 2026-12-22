@@ -36,8 +36,8 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-[var(--border-color)] px-6 lg:px-12 py-5 bg-[var(--bg-primary)] transition-colors duration-300">
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-6">
+      <header className="sticky top-0 z-40 border-b border-[var(--border-color)] px-4 sm:px-6 lg:px-12 py-3 md:py-5 bg-[var(--bg-primary)] transition-colors duration-300">
+        <div className="max-w-7xl mx-auto flex flex-wrap md:flex-nowrap items-center justify-between gap-x-6 gap-y-3">
           
           {/* Breathing Logo Identity: ◉ REMNANT + Swiggy Builders Club Badge */}
           <div className="flex items-center gap-4">
@@ -64,7 +64,7 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
 
           {/* Ultra-Minimal Navbar: Archive | Recall | Rewind */}
-          <nav className="flex items-center gap-10">
+          <nav className="order-last md:order-none w-full md:w-auto flex items-center justify-center gap-10">
             {navTabs.map((tab) => {
               const isActive = activeTab === tab.id;
               return (
@@ -87,31 +87,33 @@ export const Header: React.FC<HeaderProps> = ({
           </nav>
 
           {/* Actions & Minimal Avatar */}
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 sm:gap-4">
             <button
               onClick={onToggleTheme}
               className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl border border-[var(--border-color)] text-xs font-mono-meta text-[var(--text-primary)] hover:border-[var(--accent-color)] transition-all bg-[var(--bg-surface)]"
               title="Toggle Parchment / Noir Edition"
+              aria-label="Switch theme"
             >
               {themeMode === 'parchment' ? (
                 <>
                   <Sun className="w-3.5 h-3.5 text-[#C86B1F]" />
-                  <span>PARCHMENT</span>
+                  <span className="hidden sm:inline">PARCHMENT</span>
                 </>
               ) : (
                 <>
                   <Moon className="w-3.5 h-3.5 text-[#FF7A1A]" />
-                  <span>NOIR</span>
+                  <span className="hidden sm:inline">NOIR</span>
                 </>
               )}
             </button>
 
             <button
               onClick={onOpenSyncModal}
+              aria-label={isLive ? 'Refresh orders' : 'Connect Swiggy'}
               className="flex items-center gap-1.5 px-4 py-1.5 rounded-xl text-xs font-medium bg-[var(--accent-color)] hover:bg-[var(--accent-hover)] text-white transition-all shadow-sm"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>{isLive ? 'Refresh Orders' : 'Connect Swiggy'}</span>
+              <span className="hidden sm:inline">{isLive ? 'Refresh Orders' : 'Connect Swiggy'}</span>
             </button>
 
             {/* Minimal Avatar ○ */}

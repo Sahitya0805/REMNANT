@@ -5,7 +5,7 @@ import { ArchitectureFlow } from './integration/ArchitectureFlow';
 
 export const IntegrationOverview: React.FC = () => {
   return (
-    <section className="space-y-12 max-w-5xl mx-auto py-16 px-4">
+    <section className="w-full space-y-12 max-w-5xl mx-auto py-16 px-4">
       
       {/* Section Header */}
       <div className="space-y-3 text-center max-w-2xl mx-auto">

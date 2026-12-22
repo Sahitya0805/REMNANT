@@ -19,10 +19,10 @@ export const ManifestoView: React.FC<ManifestoViewProps> = ({
   const [isBuildersModalOpen, setIsBuildersModalOpen] = useState(false);
 
   return (
-    <div className="min-h-screen flex flex-col justify-between max-w-5xl mx-auto px-6 lg:px-12 py-16 space-y-36 relative z-10 font-sans">
+    <div className="min-h-screen w-full flex flex-col justify-between max-w-5xl mx-auto px-6 lg:px-12 py-16 space-y-36 relative z-10 font-sans">
       
       {/* Unbroken Hero Section */}
-      <div className="space-y-10 text-center max-w-3xl mx-auto pt-8">
+      <div className="w-full space-y-10 text-center max-w-3xl mx-auto pt-8">
         
         {/* Official Swiggy Builders Club Banner */}
         <button
@@ -35,7 +35,7 @@ export const ManifestoView: React.FC<ManifestoViewProps> = ({
 
         {/* Emblem & Unbroken Title */}
         <div className="space-y-4 pt-2">
-          <h1 className="text-6xl sm:text-8xl md:text-9xl font-extrabold tracking-tight font-logo uppercase text-[var(--text-primary)] leading-none">
+          <h1 className="text-5xl sm:text-7xl md:text-8xl lg:text-9xl font-extrabold tracking-tight font-logo uppercase text-[var(--text-primary)] leading-none">
             REMNANT
           </h1>
         </div>
