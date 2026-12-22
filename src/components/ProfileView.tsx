@@ -5,6 +5,8 @@ import { User, ShoppingBag, RotateCcw, ShieldCheck } from 'lucide-react';
 
 interface ProfileViewProps {
   isLive: boolean;
+  keptCount: number;
+  onForgetAll: () => Promise<boolean>;
   memories: OrderMemory[];
   onSelectMemory: (mem: OrderMemory) => void;
   onReorder: (mem: OrderMemory) => void;
@@ -12,6 +14,8 @@ interface ProfileViewProps {
 
 export const ProfileView: React.FC<ProfileViewProps> = ({
   isLive,
+  keptCount,
+  onForgetAll,
   memories,
   onSelectMemory,
   onReorder
@@ -25,6 +29,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     { name: 'Rainy Days', icon: '🌧️', includes: (m: OrderMemory) => /rain|monsoon/i.test(m.weather) },
   ].filter(collection => memories.some(collection.includes));
 
+  const [deleteState, setDeleteState] = React.useState<'idle' | 'confirm' | 'done' | 'failed'>('idle');
   const [activeCluster, setActiveCluster] = React.useState<string | null>(null);
 
   const activeCollection = collections.find(collection => collection.name === activeCluster);
@@ -122,7 +127,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 </div>
                 <h5 className="font-extrabold text-[var(--text-primary)] text-lg leading-snug">{mem.title}</h5>
                 <p className="text-xs font-mono-meta text-[var(--text-secondary)]">{mem.restaurantOrStore}</p>
-                <p className="text-sm text-[var(--text-secondary)] italic pt-2 leading-relaxed">"{mem.storyNarrative}"</p>
+                <p className="text-sm text-[var(--text-secondary)] italic pt-2 leading-relaxed">"{mem.notes || mem.storyNarrative}"</p>
               </div>
 
               <div className="flex items-center justify-between pt-4 border-t border-[var(--border-color)] text-xs font-mono-meta">
@@ -141,6 +146,36 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </div>
           ))}
         </div>
+      </div>
+
+      <div className="editorial-card p-6 space-y-3">
+        <h3 className="font-bold text-[var(--text-primary)] text-base">Your saved memories</h3>
+        <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
+          {keptCount} saved. They are kept only in this browser, so they don't appear on your other devices,
+          and clearing the browser's data removes them. Deleting them here doesn't change your Swiggy account.
+        </p>
+        {deleteState === 'confirm' ? (
+          <div className="flex flex-wrap items-center gap-3 text-sm">
+            <span className="text-[var(--text-primary)]">Delete every saved memory, note and photo? This can't be undone.</span>
+            <button
+              onClick={async () => setDeleteState(await onForgetAll() ? 'done' : 'failed')}
+              className="px-4 py-2.5 rounded-xl bg-red-600 text-white font-bold"
+            >
+              Delete everything
+            </button>
+            <button onClick={() => setDeleteState('idle')} className="px-3 py-2.5 text-[var(--text-secondary)] underline">Keep them</button>
+          </div>
+        ) : (
+          <button
+            onClick={() => setDeleteState('confirm')}
+            disabled={keptCount === 0}
+            className="px-4 py-2.5 rounded-xl border border-[var(--border-color)] text-sm text-[var(--text-primary)] disabled:opacity-50"
+          >
+            Delete all saved memories
+          </button>
+        )}
+        {deleteState === 'done' && <p role="status" className="text-sm text-[var(--text-secondary)]">All saved memories were deleted.</p>}
+        {deleteState === 'failed' && <p role="alert" className="text-sm text-red-500">They couldn't be deleted. Please try again.</p>}
       </div>
 
     </div>

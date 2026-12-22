@@ -15,7 +15,7 @@ const readList = (key: string): OrderMemory[] => {
   }
 };
 
-/** Only memories the user typed in are stored. Live Swiggy orders are never written to the browser. */
+/** Memories the user typed in. Swiggy orders they chose to keep are in savedOrders.ts. */
 export const StorageUtils = {
   getCustomMemories(): OrderMemory[] {
     return readList(CUSTOM_STORAGE_KEY);
@@ -25,6 +25,16 @@ export const StorageUtils = {
     const updated = [memory, ...this.getCustomMemories()];
     localStorage.setItem(CUSTOM_STORAGE_KEY, JSON.stringify(updated));
     return updated;
+  },
+
+  removeCustomMemory(id: string): OrderMemory[] {
+    const updated = this.getCustomMemories().filter(memory => memory.id !== id);
+    localStorage.setItem(CUSTOM_STORAGE_KEY, JSON.stringify(updated));
+    return updated;
+  },
+
+  clearCustomMemories(): void {
+    localStorage.removeItem(CUSTOM_STORAGE_KEY);
   },
 
   /** Earlier versions stored sample, simulated and typed-in memories together. Keeps only the typed-in ones. */

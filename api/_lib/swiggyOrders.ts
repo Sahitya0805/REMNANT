@@ -102,9 +102,31 @@ const fetchFood = (token: string) => withServer('food', token, async call => {
   return (orders as Record<string, any>[]).map(toFoodOrder);
 });
 
+/** Swiggy documents a 15-day window for get_orders, and a cursor for older pages. */
+const MAX_INSTAMART_PAGES = 5;
+
 const fetchInstamart = (token: string) => withServer('im', token, async call => {
-  const { orders = [] } = await call('get_orders', { count: 20 });
-  return (orders as Record<string, any>[]).map(toInstamartOrder);
+  const found = new Map<string, LiveOrder>();
+  let cursor: string | undefined;
+  for (let page = 0; page < MAX_INSTAMART_PAGES; page++) {
+    let result: Record<string, any>;
+    try {
+      result = await call('get_orders', cursor ? { count: 20, cursor } : { count: 20 });
+    } catch (error) {
+      // Keep the pages already loaded, unless the login itself has expired.
+      if (page === 0 || isAuthError(error)) throw error;
+      console.error('Older Instamart orders failed:', (error as Error).message);
+      break;
+    }
+    for (const order of (result.orders ?? []) as Record<string, any>[]) {
+      const live = toInstamartOrder(order);
+      found.set(live.id, live);
+    }
+    const next = result.nextCursor;
+    if (!next || next === cursor || result.hasMore === false) break;
+    cursor = String(next);
+  }
+  return [...found.values()];
 });
 
 /** Read-only. One server failing doesn't hide the other's orders; both failing is an error. */

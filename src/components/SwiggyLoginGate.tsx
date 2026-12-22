@@ -64,7 +64,7 @@ export const SwiggyLoginGate: React.FC<SwiggyLoginGateProps> = ({ loading, probl
 
           <p className="text-xs text-[#8E8E8E] leading-relaxed">
             You enter your phone number and OTP on Swiggy's own page. REMNANT reads your recent Food and
-            Instamart orders to show them here, and doesn't keep a copy of them.
+            Instamart orders to show them here, and keeps only the ones you choose to save, in this browser.
           </p>
         </div>
       )}

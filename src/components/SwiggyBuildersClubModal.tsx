@@ -100,7 +100,7 @@ export const SwiggyBuildersClubModal: React.FC<SwiggyBuildersClubModalProps> = (
             <div className="p-5 rounded-2xl bg-[var(--bg-primary)] border border-[var(--border-color)] space-y-2">
               <ShieldCheck className="w-5 h-5 text-[var(--accent-color)]" />
               <h4 className="font-bold text-xs font-mono-meta text-[var(--text-primary)]">SWIGGY LOGIN</h4>
-              <p className="text-xs text-[var(--text-secondary)]">The OTP is entered on Swiggy's page, and REMNANT keeps no copy of your Swiggy orders.</p>
+              <p className="text-xs text-[var(--text-secondary)]">The OTP is entered on Swiggy's page, and REMNANT keeps only the orders you choose to save.</p>
             </div>
 
           </div>

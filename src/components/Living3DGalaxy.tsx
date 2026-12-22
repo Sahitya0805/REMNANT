@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import type { OrderMemory } from '../types/memory';
+import { NOT_RECORDED } from '../ai/semanticSearch';
 import { ArrowRight, RotateCcw } from 'lucide-react';
 
 interface Living3DGalaxyProps {
   memories: OrderMemory[];
+  keptIds: Set<string>;
   onSelectMemory: (mem: OrderMemory) => void;
   onReorder: (mem: OrderMemory) => void;
   onAskAgent: (query: string) => void;
@@ -11,6 +13,7 @@ interface Living3DGalaxyProps {
 
 export const Living3DGalaxy: React.FC<Living3DGalaxyProps> = ({
   memories,
+  keptIds,
   onSelectMemory,
   onReorder,
   onAskAgent
@@ -96,18 +99,21 @@ export const Living3DGalaxy: React.FC<Living3DGalaxyProps> = ({
                   </h3>
 
                   <div className="text-xs font-mono-meta text-[var(--text-secondary)] space-y-0.5">
-                    <p>{mem.weather}</p>
+                    {keptIds.has(mem.id) && <p className="text-[var(--accent-color)] font-bold">Saved memory</p>}
+                    {mem.festivalOrEvent && <p>{mem.festivalOrEvent}</p>}
+                    {mem.weather !== NOT_RECORDED && <p>{mem.weather}</p>}
                     <p>{mem.time}</p>
                   </div>
 
                   <p className="text-sm text-[var(--text-secondary)] pt-1 line-clamp-3 leading-relaxed">
-                    "{mem.storyNarrative}"
+                    "{mem.notes || mem.storyNarrative}"
                   </p>
+                  {mem.photo && <img src={mem.photo} alt="" className="w-full h-36 object-cover rounded-xl" />}
                 </div>
 
                 {/* Footer & Action */}
                 <div className="pt-4 border-t border-[var(--border-color)] flex items-center justify-between text-xs font-mono-meta">
-                  <span className="text-[var(--text-secondary)]">{mem.location}</span>
+                  <span className="text-[var(--text-secondary)]">{mem.location === NOT_RECORDED ? '' : mem.location}</span>
                   <button
                     onClick={(e) => {
                       e.stopPropagation();

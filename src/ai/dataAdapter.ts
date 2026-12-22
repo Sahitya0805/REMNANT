@@ -58,7 +58,6 @@ export function toMemory(order: LiveOrder): OrderMemory {
     companions: [],
     budgetTier: order.total < 350 ? 'Budget' : order.total < 1000 ? 'Moderate' : 'Premium',
     rating: 0,
-    notes: order.status,
     storyNarrative: `You ordered ${names.join(', ') || 'items'} from ${order.store}${time ? ` at ${time}` : ''}.`,
     vectorTags: [order.store, order.category, order.area ?? '', ...names].map(tag => tag.toLowerCase()).filter(Boolean),
   };

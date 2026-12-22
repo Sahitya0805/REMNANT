@@ -94,7 +94,7 @@ export const ManifestoView: React.FC<ManifestoViewProps> = ({
 
         <div className="space-y-2 border-b border-[var(--border-color)] pb-12">
           <h2 className="text-5xl font-extrabold text-[var(--text-primary)] tracking-tight">Connect.</h2>
-          <p className="text-sm font-mono-meta text-[var(--text-secondary)]">Add your own memories, with the mood and weather you remember.</p>
+          <p className="text-sm font-mono-meta text-[var(--text-secondary)]">Save an order with who was there, the occasion and a photo.</p>
         </div>
 
         <div className="space-y-2 border-b border-[var(--border-color)] pb-12">

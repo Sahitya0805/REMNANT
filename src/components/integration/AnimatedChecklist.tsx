@@ -13,7 +13,7 @@ export const AnimatedChecklist: React.FC = () => {
     'Search across your orders',
     'Month-by-month timeline',
     'Collections such as late nights',
-    'Memories you add yourself'
+    'Notes and photos on orders you save'
   ];
 
   return (

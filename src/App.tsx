@@ -1,12 +1,14 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import type { OrderMemory } from './types/memory';
 import { StorageUtils } from './utils/storage';
+import { SavedOrders } from './utils/savedOrders';
 import { INITIAL_ORDER_MEMORIES } from './data/initialOrders';
 import { fetchSwiggyMemories, logoutOfSwiggy } from './ai/dataAdapter';
 import { SwiggyLoginGate } from './components/SwiggyLoginGate';
 import { Header } from './components/Header';
 import type { ActiveTab } from './components/Header';
 import { VisionOnboarding } from './components/VisionOnboarding';
+import { FirstMemoryView } from './components/FirstMemoryView';
 import { ManifestoView } from './components/ManifestoView';
 import { Living3DGalaxy } from './components/Living3DGalaxy';
 import { AgentCopilotView } from './components/AgentCopilotView';
@@ -39,7 +41,10 @@ export function App() {
     StorageUtils.migrateLegacy();
     return StorageUtils.getCustomMemories();
   });
-  const [activeTab, setActiveTab] = useState<ActiveTab>('manifesto');
+  const [activeTab, setActiveTab] = useState<ActiveTab>('archive');
+  const [savedOrders, setSavedOrders] = useState<OrderMemory[]>([]);
+  const [sampleNotes, setSampleNotes] = useState<OrderMemory[]>([]);
+  const [skippedFirst, setSkippedFirst] = useState(false);
   const [initialCopilotQuery, setInitialCopilotQuery] = useState('');
   const [heroSearchQuery, setHeroSearchQuery] = useState('');
   const [themeMode, setThemeMode] = useState<'parchment' | 'noir'>('noir');
@@ -54,9 +59,20 @@ export function App() {
   const [isFoldTransitionActive, setIsFoldTransitionActive] = useState(false);
   const [targetTab, setTargetTab] = useState<ActiveTab | null>(null);
 
-  const memories = useMemo(
-    () => [...customMemories, ...(session === 'sample' ? INITIAL_ORDER_MEMORIES : swiggyMemories)],
-    [customMemories, session, swiggyMemories]
+  const isSample = session === 'sample';
+  const keptOrders = isSample ? sampleNotes : savedOrders;
+
+  // A saved order replaces Swiggy's copy, and stays after Swiggy stops returning it.
+  const memories = useMemo(() => {
+    const keptIds = new Set(keptOrders.map(memory => memory.id));
+    const recent = isSample ? INITIAL_ORDER_MEMORIES : swiggyMemories;
+    return [...customMemories, ...keptOrders, ...recent.filter(memory => !keptIds.has(memory.id))]
+      .sort((a, b) => `${b.date} ${b.time}`.localeCompare(`${a.date} ${a.time}`));
+  }, [customMemories, isSample, keptOrders, swiggyMemories]);
+
+  const keptIds = useMemo(
+    () => new Set([...customMemories, ...keptOrders].map(memory => memory.id)),
+    [customMemories, keptOrders]
   );
 
   /** Loads live orders. Returns false if Swiggy couldn't be reached, leaving any loaded orders in place. */
@@ -77,6 +93,8 @@ export function App() {
 
   const openArchive = useCallback(async () => {
     setSession('loading');
+    // Without storage (some private windows) the app still works, just with nothing saved.
+    setSavedOrders(await SavedOrders.all().catch(() => []));
     if (!(await syncSwiggy())) {
       setLoginProblem('sync_error');
       setSession('signed_out');
@@ -99,8 +117,63 @@ export function App() {
   const handleLogout = () => {
     if (session === 'live') void logoutOfSwiggy();
     setSwiggyMemories([]);
+    setSampleNotes([]);
+    setSkippedFirst(false);
+    setActiveTab('archive');
     setLoginProblem(null);
     setSession('signed_out');
+  };
+
+  const handleSaveNote = async (memory: OrderMemory): Promise<boolean> => {
+    const withMemory = (list: OrderMemory[]) => [memory, ...list.filter(other => other.id !== memory.id)];
+    if (isSample) {
+      setSampleNotes(withMemory);
+    } else {
+      try {
+        await SavedOrders.save(memory);
+      } catch (error) {
+        console.error('Saving a memory failed:', error);
+        return false;
+      }
+      setSavedOrders(withMemory);
+      setCustomMemories(StorageUtils.removeCustomMemory(memory.id));
+    }
+    return true;
+  };
+
+  const handleForget = async (id: string): Promise<boolean> => {
+    if (isSample) {
+      setSampleNotes(list => list.filter(memory => memory.id !== id));
+    } else {
+      try {
+        await SavedOrders.remove(id);
+      } catch (error) {
+        console.error('Deleting a memory failed:', error);
+        return false;
+      }
+      setSavedOrders(list => list.filter(memory => memory.id !== id));
+    }
+    setCustomMemories(StorageUtils.removeCustomMemory(id));
+    return true;
+  };
+
+  const handleForgetAll = async (): Promise<boolean> => {
+    // Browsing the samples must not delete real saved orders, which aren't on screen then.
+    if (!isSample) {
+      try {
+        await SavedOrders.clear();
+      } catch (error) {
+        console.error('Deleting saved memories failed:', error);
+        return false;
+      }
+      SavedOrders.withdrawConsent();
+      setSavedOrders([]);
+    }
+    StorageUtils.clearCustomMemories();
+    setCustomMemories([]);
+    setSampleNotes([]);
+    setSkippedFirst(true);
+    return true;
   };
 
   const handleAskAgent = (query: string) => {
@@ -148,6 +221,7 @@ export function App() {
   }
 
   const isLive = session === 'live';
+  const showFirstMemory = activeTab === 'archive' && !skippedFirst && keptIds.size === 0 && memories.length > 0;
 
   return (
     <div className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] flex flex-col font-sans relative selection:bg-[var(--accent-color)] selection:text-white transition-colors duration-400">
@@ -212,9 +286,19 @@ export function App() {
           />
         )}
 
-        {activeTab === 'archive' && (
+        {showFirstMemory && (
+          <FirstMemoryView
+            orders={memories}
+            isSample={isSample}
+            onSave={handleSaveNote}
+            onSkip={() => setSkippedFirst(true)}
+          />
+        )}
+
+        {activeTab === 'archive' && !showFirstMemory && (
           <Living3DGalaxy
             memories={memories}
+            keptIds={keptIds}
             onSelectMemory={(mem) => setReplayTheaterMemory(mem)}
             onReorder={handleReorder}
             onAskAgent={handleAskAgent}
@@ -240,6 +324,8 @@ export function App() {
         {activeTab === 'profile' && (
           <ProfileView
             isLive={isLive}
+            keptCount={keptIds.size}
+            onForgetAll={handleForgetAll}
             memories={memories}
             onSelectMemory={(mem) => setReplayTheaterMemory(mem)}
             onReorder={handleReorder}
@@ -248,7 +334,16 @@ export function App() {
       </main>
 
       <MemoryReplayTheater
+        key={replayTheaterMemory?.id}
         memory={replayTheaterMemory}
+        isKept={replayTheaterMemory !== null && keptIds.has(replayTheaterMemory.id)}
+        isSample={isSample}
+        onSave={async (memory) => {
+          const saved = await handleSaveNote(memory);
+          if (saved) setReplayTheaterMemory(memory);
+          return saved;
+        }}
+        onForget={handleForget}
         onClose={() => setReplayTheaterMemory(null)}
         onReorder={handleReorder}
       />

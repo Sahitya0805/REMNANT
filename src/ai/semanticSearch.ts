@@ -47,6 +47,8 @@ function wordsOf(memory: OrderMemory): string[] {
     memory.restaurantOrStore,
     memory.category,
     memory.festivalOrEvent ?? '',
+    memory.notes ?? '',
+    ...memory.companions,
     ...[memory.mood, memory.weather, memory.location].filter(value => value !== NOT_RECORDED),
     memory.storyNarrative,
     ...memory.items.map(item => item.name),

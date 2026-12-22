@@ -23,6 +23,7 @@ People don't remember restaurant names or receipt numbers — they remember mome
 - **Dual-Color Editorial Themes**: Parchment Beige (`#F5EFE6`) & Noir Charcoal (`#090909`).
 - **Signature Orange Memory Thread**: Interactive canvas thread following cursor movements to stitch memories together.
 - **Live Swiggy orders**: Log in on Swiggy's own page to see your 15 latest Food orders and the last 15 days of Instamart. Swiggy MCP has no Dineout booking history.
+- **Saved memories**: Save an order with an occasion, people, a note and a photo. Saved orders stay in this browser (IndexedDB) after Swiggy stops returning them, until the user deletes them.
 - **Reorder (preview only)**: The button doesn't place orders yet.
 
 ---

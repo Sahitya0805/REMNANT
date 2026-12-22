@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import type { OrderMemory } from '../types/memory';
+import { NOT_RECORDED } from '../ai/semanticSearch';
 import { TimelineGenerator } from '../ai/timelineGenerator';
 import { RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
 
@@ -83,11 +84,11 @@ export const HorizontalTimeRiver: React.FC<HorizontalTimeRiverProps> = ({
 
                     <div className="text-xs font-mono-meta text-[var(--accent-color)] space-y-0.5">
                       <p>{mem.date.toUpperCase()}</p>
-                      <p>{mem.time} • {mem.weather}</p>
+                      <p>{[mem.time, mem.weather].filter(part => part && part !== NOT_RECORDED).join(' • ')}</p>
                     </div>
 
                     <p className="text-sm text-[var(--text-secondary)] italic line-clamp-3 leading-relaxed">
-                      "{mem.storyNarrative}"
+                      "{mem.notes || mem.storyNarrative}"
                     </p>
 
                     <div className="flex items-center justify-between pt-3 border-t border-[var(--border-color)]">

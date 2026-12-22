@@ -29,6 +29,7 @@ export interface OrderMemory {
   };
   rating: number; // 1-5
   notes?: string;
+  photo?: string; // JPEG data URL chosen by the user
   storyNarrative: string; // AI generated memory story
   vectorTags: string[]; // Key semantic terms for vector embedding
   pinnedCapsule?: boolean;

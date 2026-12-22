@@ -20,7 +20,7 @@ export class MemoryReasonerAgent {
         ? 'I found something.'
         : `Nothing matches all of that. This is the closest, matching "${best.matchedWords.join(' ')}".`;
       const when = [memory.date, memory.time].filter(Boolean).join('\n');
-      text = `${intro}\n\n${when}\n${memory.restaurantOrStore}\n\n"${memory.storyNarrative}"`;
+      text = `${intro}\n\n${when}\n${memory.restaurantOrStore}\n\n"${memory.notes || memory.storyNarrative}"`;
     }
 
     return {

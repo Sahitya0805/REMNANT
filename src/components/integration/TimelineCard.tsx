@@ -15,8 +15,8 @@ export const TimelineCard: React.FC = () => {
     },
     {
       num: '3',
-      title: 'No saved copy of your Swiggy orders',
-      desc: 'They are fetched from Swiggy each time you open REMNANT.'
+      title: 'Only the orders you save are kept',
+      desc: 'The rest are fetched from Swiggy each time you open REMNANT.'
     },
     {
       num: '4',
@@ -25,8 +25,8 @@ export const TimelineCard: React.FC = () => {
     },
     {
       num: '5',
-      title: 'Your own memories stay in this browser',
-      desc: 'Memories you type are saved on this device. Clearing the site data removes them.'
+      title: 'Saved memories stay in this browser',
+      desc: 'You can delete one memory or all of them at any time.'
     }
   ];
 
