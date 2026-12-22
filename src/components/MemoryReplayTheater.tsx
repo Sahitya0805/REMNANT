@@ -78,7 +78,7 @@ export const MemoryReplayTheater: React.FC<MemoryReplayTheaterProps> = ({
               {memory.items.map((item, idx) => (
                 <div key={idx} className="flex items-center justify-between">
                   <span>{item.quantity}x {item.name}</span>
-                  <span className="font-bold">₹{item.price}</span>
+                  {item.price > 0 && <span className="font-bold">₹{item.price}</span>}
                 </div>
               ))}
             </div>

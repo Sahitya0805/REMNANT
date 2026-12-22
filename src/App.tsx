@@ -1,7 +1,9 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import type { OrderMemory } from './types/memory';
 import { StorageUtils } from './utils/storage';
-import { PhoneAuthGate } from './components/PhoneAuthGate';
+import { INITIAL_ORDER_MEMORIES } from './data/initialOrders';
+import { fetchSwiggyMemories, logoutOfSwiggy } from './ai/dataAdapter';
+import { SwiggyLoginGate } from './components/SwiggyLoginGate';
 import { Header } from './components/Header';
 import type { ActiveTab } from './components/Header';
 import { VisionOnboarding } from './components/VisionOnboarding';
@@ -19,9 +21,24 @@ import { MemoryThreadCursor } from './components/MemoryThreadCursor';
 import { CinematicFoldTransition } from './components/CinematicFoldTransition';
 import { CheckCircle2 } from 'lucide-react';
 
+type Session = 'loading' | 'signed_out' | 'live' | 'sample';
+
+/** Reads the ?login=... reason left by /callback, then removes it from the address bar. */
+function takeLoginProblem(): string | null {
+  const problem = new URLSearchParams(window.location.search).get('login');
+  if (problem) window.history.replaceState(null, '', window.location.pathname);
+  return problem;
+}
+
 export function App() {
-  const [userPhone, setUserPhone] = useState<string | null>(null);
-  const [memories, setMemories] = useState<OrderMemory[]>(() => StorageUtils.getMemories());
+  const [session, setSession] = useState<Session>('loading');
+  const [loginProblem, setLoginProblem] = useState<string | null>(takeLoginProblem);
+  const [swiggyMemories, setSwiggyMemories] = useState<OrderMemory[]>([]);
+  const [unavailable, setUnavailable] = useState<string[]>([]);
+  const [customMemories, setCustomMemories] = useState<OrderMemory[]>(() => {
+    StorageUtils.migrateLegacy();
+    return StorageUtils.getCustomMemories();
+  });
   const [activeTab, setActiveTab] = useState<ActiveTab>('manifesto');
   const [initialCopilotQuery, setInitialCopilotQuery] = useState('');
   const [heroSearchQuery, setHeroSearchQuery] = useState('');
@@ -37,9 +54,38 @@ export function App() {
   const [isFoldTransitionActive, setIsFoldTransitionActive] = useState(false);
   const [targetTab, setTargetTab] = useState<ActiveTab | null>(null);
 
+  const memories = useMemo(
+    () => [...customMemories, ...(session === 'sample' ? INITIAL_ORDER_MEMORIES : swiggyMemories)],
+    [customMemories, session, swiggyMemories]
+  );
+
+  /** Loads live orders. Returns false if Swiggy couldn't be reached, leaving any loaded orders in place. */
+  const syncSwiggy = useCallback(async (): Promise<boolean> => {
+    const result = await fetchSwiggyMemories();
+    if (result.state === 'error') return false;
+    if (result.state === 'signed_out') {
+      setSwiggyMemories([]);
+      setSession('signed_out');
+      return true;
+    }
+    setSwiggyMemories(result.memories);
+    setUnavailable(result.unavailable);
+    setLoginProblem(null);
+    setSession('live');
+    return true;
+  }, []);
+
+  const openArchive = useCallback(async () => {
+    setSession('loading');
+    if (!(await syncSwiggy())) {
+      setLoginProblem('sync_error');
+      setSession('signed_out');
+    }
+  }, [syncSwiggy]);
+
   useEffect(() => {
-    StorageUtils.saveMemories(memories);
-  }, [memories]);
+    void openArchive();
+  }, [openArchive]);
 
   // Toggle Theme mode class on document.body
   useEffect(() => {
@@ -50,14 +96,11 @@ export function App() {
     }
   }, [themeMode]);
 
-  const handleAuthenticate = (phone: string) => {
-    StorageUtils.setUserPhone(phone);
-    setUserPhone(phone);
-  };
-
   const handleLogout = () => {
-    StorageUtils.clearUserPhone();
-    setUserPhone(null);
+    if (session === 'live') void logoutOfSwiggy();
+    setSwiggyMemories([]);
+    setLoginProblem(null);
+    setSession('signed_out');
   };
 
   const handleAskAgent = (query: string) => {
@@ -79,8 +122,7 @@ export function App() {
   };
 
   const handleAddMemory = (newMemory: OrderMemory) => {
-    const updated = StorageUtils.addMemory(newMemory);
-    setMemories(updated);
+    setCustomMemories(StorageUtils.addCustomMemory(newMemory));
   };
 
   const handleReorder = (mem: OrderMemory) => {
@@ -94,9 +136,18 @@ export function App() {
     setThemeMode(prev => (prev === 'noir' ? 'parchment' : 'noir'));
   };
 
-  if (!userPhone) {
-    return <PhoneAuthGate onAuthenticate={handleAuthenticate} />;
+  if (session === 'loading' || session === 'signed_out') {
+    return (
+      <SwiggyLoginGate
+        loading={session === 'loading'}
+        problem={loginProblem}
+        onRetry={openArchive}
+        onExploreSample={() => setSession('sample')}
+      />
+    );
   }
+
+  const isLive = session === 'live';
 
   return (
     <div className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] flex flex-col font-sans relative selection:bg-[var(--accent-color)] selection:text-white transition-colors duration-400">
@@ -129,11 +180,21 @@ export function App() {
         onOpenWrappedMovie={() => setIsWrappedMovieOpen(true)}
         onOpenOnboarding={() => setShowOnboarding(true)}
         memoryCount={memories.length}
-        userPhone={userPhone}
+        isLive={isLive}
         onLogout={handleLogout}
         themeMode={themeMode}
         onToggleTheme={handleToggleTheme}
       />
+
+      {(!isLive || unavailable.length > 0 || swiggyMemories.length === 0) && (
+        <p role="status" className="relative z-10 px-6 py-3 text-center text-sm border-b border-[var(--border-color)] text-[var(--text-secondary)] bg-[var(--bg-surface)]">
+          {!isLive
+            ? 'These are sample orders. Log in with Swiggy to see your own.'
+            : unavailable.length > 0
+              ? `Swiggy didn't return your ${unavailable.join(' or ')} orders this time.`
+              : 'Swiggy returned no recent Food or Instamart orders for this account.'}
+        </p>
+      )}
 
       <main className="flex-1 pb-16 relative z-10">
         {activeTab === 'manifesto' && (
@@ -177,7 +238,7 @@ export function App() {
 
         {activeTab === 'profile' && (
           <ProfileView
-            userPhone={userPhone}
+            isLive={isLive}
             memories={memories}
             onSelectMemory={(mem) => setReplayTheaterMemory(mem)}
             onReorder={handleReorder}
@@ -195,10 +256,12 @@ export function App() {
         isOpen={isSyncModalOpen}
         onClose={() => setIsSyncModalOpen(false)}
         onAddMemory={handleAddMemory}
+        isLive={isLive}
+        onSync={syncSwiggy}
       />
 
       <CinematicWrappedMovie
-        isOpen={isWrappedMovieOpen}
+        isOpen={isWrappedMovieOpen && memories.length > 0}
         onClose={() => setIsWrappedMovieOpen(false)}
         memories={memories}
       />
@@ -209,9 +272,9 @@ export function App() {
             <CheckCircle2 className="w-5 h-5" />
           </div>
           <div>
-            <div className="text-xs font-extrabold text-[var(--accent-color)] uppercase tracking-wider">SWIGGY REORDER TRIGGERED</div>
+            <div className="text-xs font-extrabold text-[var(--accent-color)] uppercase tracking-wider">REORDER PREVIEW</div>
             <div className="text-sm font-bold text-[var(--text-primary)]">{reorderSuccessMemory.restaurantOrStore}</div>
-            <div className="text-[11px] text-[var(--text-secondary)]">Reordering {reorderSuccessMemory.items.map(i => i.name).join(', ')} (₹{reorderSuccessMemory.totalAmount})</div>
+            <div className="text-[11px] text-[var(--text-secondary)]">No order was placed. Reorder this in the Swiggy app.</div>
           </div>
         </div>
       )}

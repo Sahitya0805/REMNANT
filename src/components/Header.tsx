@@ -11,7 +11,7 @@ interface HeaderProps {
   onOpenWrappedMovie: () => void;
   onOpenOnboarding: () => void;
   memoryCount: number;
-  userPhone: string | null;
+  isLive: boolean;
   onLogout: () => void;
   themeMode: 'parchment' | 'noir';
   onToggleTheme: () => void;
@@ -21,7 +21,7 @@ export const Header: React.FC<HeaderProps> = ({
   activeTab,
   setActiveTab,
   onOpenSyncModal,
-  userPhone: _userPhone,
+  isLive,
   onLogout,
   themeMode,
   onToggleTheme
@@ -111,7 +111,7 @@ export const Header: React.FC<HeaderProps> = ({
               className="flex items-center gap-1.5 px-4 py-1.5 rounded-xl text-xs font-medium bg-[var(--accent-color)] hover:bg-[var(--accent-hover)] text-white transition-all shadow-sm"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>Connect Swiggy</span>
+              <span>{isLive ? 'Refresh Orders' : 'Connect Swiggy'}</span>
             </button>
 
             {/* Minimal Avatar ○ */}

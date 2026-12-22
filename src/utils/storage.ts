@@ -1,50 +1,43 @@
 import type { OrderMemory } from '../types/memory';
 import { INITIAL_ORDER_MEMORIES } from '../data/initialOrders';
 
-const MEMORIES_STORAGE_KEY = 'remnant_user_memories';
-const USER_PHONE_STORAGE_KEY = 'remnant_user_phone';
+const CUSTOM_STORAGE_KEY = 'remnant_custom_memories';
+const LEGACY_MEMORIES_KEY = 'remnant_user_memories';
+const LEGACY_PHONE_KEY = 'remnant_user_phone';
+const LEGACY_SIMULATED_SYNC_TITLE = 'Midnight Brownie Sundae Craving';
 
-export const StorageUtils = {
-  getUserPhone(): string | null {
-    return localStorage.getItem(USER_PHONE_STORAGE_KEY);
-  },
-
-  setUserPhone(phone: string): void {
-    localStorage.setItem(USER_PHONE_STORAGE_KEY, phone);
-  },
-
-  clearUserPhone(): void {
-    localStorage.removeItem(USER_PHONE_STORAGE_KEY);
-  },
-
-  getMemories(): OrderMemory[] {
-    try {
-      const stored = localStorage.getItem(MEMORIES_STORAGE_KEY);
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          return parsed;
-        }
-      }
-    } catch (e) {
-      console.error('Failed to parse stored memories:', e);
-    }
-    // Default seed memories if empty
-    return INITIAL_ORDER_MEMORIES;
-  },
-
-  saveMemories(memories: OrderMemory[]): void {
-    try {
-      localStorage.setItem(MEMORIES_STORAGE_KEY, JSON.stringify(memories));
-    } catch (e) {
-      console.error('Failed to save memories to storage:', e);
-    }
-  },
-
-  addMemory(newMemory: OrderMemory): OrderMemory[] {
-    const current = this.getMemories();
-    const updated = [newMemory, ...current];
-    this.saveMemories(updated);
-    return updated;
+const readList = (key: string): OrderMemory[] => {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(key) ?? '[]');
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
   }
+};
+
+/** Only memories the user typed in are stored. Live Swiggy orders are never written to the browser. */
+export const StorageUtils = {
+  getCustomMemories(): OrderMemory[] {
+    return readList(CUSTOM_STORAGE_KEY);
+  },
+
+  addCustomMemory(memory: OrderMemory): OrderMemory[] {
+    const updated = [memory, ...this.getCustomMemories()];
+    localStorage.setItem(CUSTOM_STORAGE_KEY, JSON.stringify(updated));
+    return updated;
+  },
+
+  /** Earlier versions stored sample, simulated and typed-in memories together. Keeps only the typed-in ones. */
+  migrateLegacy(): void {
+    if (localStorage.getItem(LEGACY_MEMORIES_KEY) !== null) {
+      const sampleIds = new Set(INITIAL_ORDER_MEMORIES.map(memory => memory.id));
+      const typedIn = readList(LEGACY_MEMORIES_KEY)
+        .filter(memory => !sampleIds.has(memory.id) && memory.title !== LEGACY_SIMULATED_SYNC_TITLE);
+      if (typedIn.length) {
+        localStorage.setItem(CUSTOM_STORAGE_KEY, JSON.stringify([...typedIn, ...this.getCustomMemories()]));
+      }
+      localStorage.removeItem(LEGACY_MEMORIES_KEY);
+    }
+    localStorage.removeItem(LEGACY_PHONE_KEY);
+  },
 };

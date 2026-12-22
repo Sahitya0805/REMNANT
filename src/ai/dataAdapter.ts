@@ -1,45 +1,83 @@
-import type { OrderMemory } from '../types/memory';
-import { INITIAL_ORDER_MEMORIES } from '../data/initialOrders';
+import type { OrderCategory, OrderMemory } from '../types/memory';
 
-/**
- * REMNANT Swiggy MCP Data Adapter
- * 
- * Phase 1 (Builders Club Application): High-fidelity structured Swiggy MCP Data Adapter
- * Phase 2 (After MCP Grant): Direct live API integration with Swiggy Food, Instamart, and Dineout MCP endpoints
- */
-export interface ISwiggyMcpAdapter {
-  fetchFoodMemories(phone: string): Promise<OrderMemory[]>;
-  fetchInstamartMemories(phone: string): Promise<OrderMemory[]>;
-  fetchDineoutMemories(phone: string): Promise<OrderMemory[]>;
-  fetchAllMemories(phone: string): Promise<OrderMemory[]>;
+/** One order as returned by /api/orders (see api/_lib/swiggyOrders.ts). */
+export interface LiveOrder {
+  id: string;
+  category: Extract<OrderCategory, 'Food' | 'Instamart'>;
+  store: string;
+  area?: string;
+  orderedAt: string;
+  total: number;
+  status: string;
+  items: { name: string; quantity: number }[];
 }
 
-export class SwiggyMcpDataAdapter implements ISwiggyMcpAdapter {
-  private static instance: SwiggyMcpDataAdapter;
+export type SyncResult =
+  | { state: 'live'; memories: OrderMemory[]; unavailable: string[] }
+  | { state: 'signed_out' }
+  | { state: 'error' };
 
-  public static getInstance(): SwiggyMcpDataAdapter {
-    if (!SwiggyMcpDataAdapter.instance) {
-      SwiggyMcpDataAdapter.instance = new SwiggyMcpDataAdapter();
-    }
-    return SwiggyMcpDataAdapter.instance;
-  }
+const NOT_RECORDED = 'Not recorded';
 
-  async fetchFoodMemories(_phone: string): Promise<OrderMemory[]> {
-    // Adapter returns food category memories
-    return INITIAL_ORDER_MEMORIES.filter(m => m.category === 'Food');
+function parseOrderedAt(value: string): Date | null {
+  const epoch = /^\d{10,13}$/.test(value) ? Number(value) * (value.length === 10 ? 1000 : 1) : NaN;
+  const date = new Date(Number.isNaN(epoch) ? value : epoch);
+  if (Number.isNaN(date.getTime())) return null;
+  // Without a year ("December 18, 8:05 PM") browsers assume 2001. Use the latest past occurrence.
+  if (date.getFullYear() < 2014) {
+    const now = new Date();
+    date.setFullYear(now.getFullYear());
+    if (date > now) date.setFullYear(now.getFullYear() - 1);
   }
+  return date;
+}
 
-  async fetchInstamartMemories(_phone: string): Promise<OrderMemory[]> {
-    // Adapter returns grocery pantry category memories
-    return INITIAL_ORDER_MEMORIES.filter(m => m.category === 'Instamart');
-  }
+/**
+ * Turns a real order into a memory. Swiggy doesn't know the mood, weather or occasion,
+ * so those stay "Not recorded" instead of being guessed.
+ */
+export function toMemory(order: LiveOrder): OrderMemory {
+  const when = parseOrderedAt(order.orderedAt);
+  const ist = { timeZone: 'Asia/Kolkata' } as const;
+  const date = when ? when.toLocaleDateString('en-CA', ist) : order.orderedAt || 'Unknown date';
+  const time = when ? when.toLocaleTimeString('en-GB', { ...ist, hour: '2-digit', minute: '2-digit' }) : '';
+  const names = order.items.map(item => item.name);
+  const title = names.length > 1 ? `${names[0]} + ${names.length - 1} more` : names[0] ?? order.store;
 
-  async fetchDineoutMemories(_phone: string): Promise<OrderMemory[]> {
-    // Adapter returns dineout booking memories
-    return INITIAL_ORDER_MEMORIES.filter(m => m.category === 'Dineout');
-  }
+  return {
+    id: order.id,
+    title,
+    restaurantOrStore: order.store,
+    category: order.category,
+    date,
+    time,
+    totalAmount: order.total,
+    items: order.items.map(item => ({ ...item, price: 0 })),
+    mood: NOT_RECORDED,
+    weather: NOT_RECORDED,
+    location: order.area || NOT_RECORDED,
+    companions: [],
+    budgetTier: order.total < 350 ? 'Budget' : order.total < 1000 ? 'Moderate' : 'Premium',
+    rating: 0,
+    notes: order.status,
+    storyNarrative: `You ordered ${names.join(', ') || 'items'} from ${order.store}${time ? ` at ${time}` : ''}.`,
+    vectorTags: [order.store, order.category, order.area ?? '', ...names].map(tag => tag.toLowerCase()).filter(Boolean),
+  };
+}
 
-  async fetchAllMemories(_phone: string): Promise<OrderMemory[]> {
-    return INITIAL_ORDER_MEMORIES;
+export async function fetchSwiggyMemories(): Promise<SyncResult> {
+  try {
+    const response = await fetch('/api/orders');
+    if (response.status === 401) return { state: 'signed_out' };
+    if (!response.ok) return { state: 'error' };
+    const { orders, unavailable } = await response.json() as { orders: LiveOrder[]; unavailable: string[] };
+    const memories = orders.map(toMemory).sort((a, b) => `${b.date} ${b.time}`.localeCompare(`${a.date} ${a.time}`));
+    return { state: 'live', memories, unavailable };
+  } catch {
+    return { state: 'error' };
   }
+}
+
+export async function logoutOfSwiggy(): Promise<void> {
+  await fetch('/api/auth/logout', { method: 'POST' }).catch(() => undefined);
 }

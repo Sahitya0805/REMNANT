@@ -1,22 +1,26 @@
 import React, { useState } from 'react';
 import type { OrderMemory, OrderCategory } from '../types/memory';
 import { MemoryExtractor } from '../ai/memoryExtractor';
-import { ShoppingBag, X, CheckCircle2, Sparkles } from 'lucide-react';
+import { ShoppingBag, X } from 'lucide-react';
 
 interface SwiggySyncModalProps {
   isOpen: boolean;
   onClose: () => void;
   onAddMemory: (mem: OrderMemory) => void;
+  isLive: boolean;
+  onSync: () => Promise<boolean>;
 }
 
 export const SwiggySyncModal: React.FC<SwiggySyncModalProps> = ({
   isOpen,
   onClose,
-  onAddMemory
+  onAddMemory,
+  isLive,
+  onSync
 }) => {
   const [activeMode, setActiveMode] = useState<'sync' | 'manual'>('sync');
   const [isSyncing, setIsSyncing] = useState(false);
-  const [syncSuccess, setSyncSuccess] = useState(false);
+  const [syncFailed, setSyncFailed] = useState(false);
 
   const [title, setTitle] = useState('');
   const [store, setStore] = useState('');
@@ -28,29 +32,13 @@ export const SwiggySyncModal: React.FC<SwiggySyncModalProps> = ({
 
   if (!isOpen) return null;
 
-  const handleSimulateSync = () => {
+  const handleSync = async () => {
     setIsSyncing(true);
-    setTimeout(() => {
-      setIsSyncing(false);
-      setSyncSuccess(true);
-
-      const mockSyncMemory = MemoryExtractor.extractMemory({
-        title: 'Midnight Brownie Sundae Craving',
-        restaurantOrStore: 'Corner House Ice Cream',
-        category: 'Food',
-        items: [{ name: 'DBS - Death By Chocolate Sundae', price: 340, quantity: 1 }],
-        userMood: 'Nostalgic & Sweet 🍨',
-        userWeather: 'Clear Night ✨',
-        userEvent: 'Late Night Treat'
-      });
-
-      onAddMemory(mockSyncMemory);
-
-      setTimeout(() => {
-        setSyncSuccess(false);
-        onClose();
-      }, 1200);
-    }, 1500);
+    setSyncFailed(false);
+    const synced = await onSync();
+    setIsSyncing(false);
+    if (synced) onClose();
+    else setSyncFailed(true);
   };
 
   const handleManualSubmit = (e: React.FormEvent) => {
@@ -87,7 +75,7 @@ export const SwiggySyncModal: React.FC<SwiggySyncModalProps> = ({
           </div>
           <div>
             <h3 className="font-extrabold text-xl text-white uppercase font-mono">IMPORT REMNANTS</h3>
-            <p className="text-xs text-[#8E8E8E]">Sync purchase history from Swiggy Food, Instamart & Dineout.</p>
+            <p className="text-xs text-[#8E8E8E]">Bring in your Swiggy Food and Instamart orders.</p>
           </div>
         </div>
 
@@ -98,7 +86,7 @@ export const SwiggySyncModal: React.FC<SwiggySyncModalProps> = ({
               activeMode === 'sync' ? 'bg-[#FF6A00] text-black font-extrabold shadow-sm' : 'text-[#8E8E8E] hover:text-white'
             }`}
           >
-            ⚡ AUTO SYNC SWIGGY
+            FROM SWIGGY
           </button>
           <button
             onClick={() => setActiveMode('manual')}
@@ -112,34 +100,29 @@ export const SwiggySyncModal: React.FC<SwiggySyncModalProps> = ({
 
         {activeMode === 'sync' ? (
           <div className="space-y-4 text-center py-4">
-            <div className="p-4 rounded-2xl bg-[#FF6A00]/10 border border-[#FF6A00]/30 space-y-2">
-              <div className="text-sm font-bold text-white uppercase">SWIGGY MCP CONNECTED</div>
-              <div className="text-xs text-[#8E8E8E]">Extracting purchases & inferring mood, weather, companion context...</div>
-            </div>
-
-            {syncSuccess ? (
-              <div className="flex items-center justify-center gap-2 text-[#FF6A00] font-bold text-sm">
-                <CheckCircle2 className="w-5 h-5" />
-                <span>SUCCESSFULLY INGESTED 1 REMNANT!</span>
-              </div>
-            ) : (
+            <p className="text-sm text-[#8E8E8E]">
+              {isLive
+                ? 'Loads your 15 latest Food orders and the last 15 days of Instamart. Swiggy has no Dineout history to load.'
+                : 'Log in on Swiggy to replace the sample orders with your own.'}
+            </p>
+            {syncFailed && <p role="alert" className="text-sm text-red-400">Swiggy didn't respond. Please try again.</p>}
+            {isLive ? (
               <button
-                onClick={handleSimulateSync}
+                onClick={handleSync}
                 disabled={isSyncing}
-                className="w-full py-3.5 bg-[#FF6A00] hover:bg-[#FF8A00] text-black font-extrabold text-sm rounded-xl shadow-[0_0_20px_rgba(255,106,0,0.4)] flex items-center justify-center gap-2 transition-all disabled:opacity-50"
+                className="w-full py-3.5 bg-[#FF6A00] hover:bg-[#FF8A00] text-black font-extrabold text-sm rounded-xl flex items-center justify-center gap-2 transition-all disabled:opacity-50"
               >
-                {isSyncing ? (
-                  <>
-                    <Sparkles className="w-4 h-4 animate-spin text-black" />
-                    <span>EXTRACTING REMNANT METADATA...</span>
-                  </>
-                ) : (
-                  <>
-                    <ShoppingBag className="w-4 h-4" />
-                    <span>SYNC SWIGGY ORDER HISTORY NOW</span>
-                  </>
-                )}
+                <ShoppingBag className="w-4 h-4" />
+                <span>{isSyncing ? 'Refreshing…' : 'Refresh my Swiggy orders'}</span>
               </button>
+            ) : (
+              <a
+                href="/api/auth/login"
+                className="w-full py-3.5 bg-[#FF6A00] hover:bg-[#FF8A00] text-black font-extrabold text-sm rounded-xl flex items-center justify-center gap-2 transition-all"
+              >
+                <ShoppingBag className="w-4 h-4" />
+                <span>Log in with Swiggy</span>
+              </a>
             )}
           </div>
         ) : (

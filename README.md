@@ -22,8 +22,8 @@ People don't remember restaurant names or receipt numbers — they remember mome
 - **The Recall Curator AI**: Non-chatbot AI memory curator that reconstructs subconscious life moments (*"I found something."*).
 - **Dual-Color Editorial Themes**: Parchment Beige (`#F5EFE6`) & Noir Charcoal (`#090909`).
 - **Signature Orange Memory Thread**: Interactive canvas thread following cursor movements to stitch memories together.
-- **1-Click Swiggy MCP Reorder**: Trigger food reorders directly from past moments.
-- **Clean Swiggy MCP Data Adapter**: Decoupled Phase 1 prototype adapter ready for Phase 2 live API grants.
+- **Live Swiggy orders**: Log in on Swiggy's own page to see your 15 latest Food orders and the last 15 days of Instamart. Swiggy MCP has no Dineout booking history.
+- **Reorder (preview only)**: The button doesn't place orders yet.
 
 ---
 
@@ -53,6 +53,12 @@ npm run dev
 # Build for production
 npm run build
 ```
+
+### Swiggy login
+
+The functions in `api/` run the OAuth login and read orders, so tokens stay in HttpOnly cookies and never reach page scripts. `npm run dev` serves only the frontend; run `npx vercel dev` to include the functions.
+
+Swiggy only accepts the exact redirect URI `https://remnant-teal.vercel.app/callback` (or localhost), so login doesn't work on Vercel preview URLs. Email builders@swiggy.in before changing the domain.
 
 ---
 

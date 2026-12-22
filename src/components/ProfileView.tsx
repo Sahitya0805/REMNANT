@@ -3,14 +3,14 @@ import type { OrderMemory } from '../types/memory';
 import { User, ShoppingBag, RotateCcw, ShieldCheck } from 'lucide-react';
 
 interface ProfileViewProps {
-  userPhone: string | null;
+  isLive: boolean;
   memories: OrderMemory[];
   onSelectMemory: (mem: OrderMemory) => void;
   onReorder: (mem: OrderMemory) => void;
 }
 
 export const ProfileView: React.FC<ProfileViewProps> = ({
-  userPhone,
+  isLive,
   memories,
   onSelectMemory,
   onReorder
@@ -46,11 +46,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           <div className="space-y-1">
             <div className="flex items-center gap-3">
               <h2 className="text-2xl font-extrabold text-[var(--text-primary)]">REMNANT ARCHIVE PROFILE</h2>
-              <span className="text-xs font-mono-meta px-3 py-1 rounded-full bg-[var(--accent-color)]/10 text-[var(--accent-color)] border border-[var(--accent-color)]/30 flex items-center gap-1 font-bold">
-                <ShieldCheck className="w-3.5 h-3.5" /> VERIFIED
-              </span>
+              {isLive && (
+                <span className="text-xs font-mono-meta px-3 py-1 rounded-full bg-[var(--accent-color)]/10 text-[var(--accent-color)] border border-[var(--accent-color)]/30 flex items-center gap-1 font-bold">
+                  <ShieldCheck className="w-3.5 h-3.5" /> VERIFIED
+                </span>
+              )}
             </div>
-            <p className="text-xs font-mono-meta text-[var(--text-secondary)]">+91 {userPhone || '9876543210'} • Swiggy MCP Synced</p>
+            <p className="text-xs font-mono-meta text-[var(--text-secondary)]">{isLive ? 'Connected to your Swiggy account' : 'Showing sample orders'}</p>
           </div>
         </div>
 
@@ -61,8 +63,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </div>
           <div className="p-4 bg-[var(--bg-primary)] border border-[var(--border-color)] rounded-2xl text-center min-w-[100px]">
             <div className="text-xs font-mono-meta text-[var(--text-secondary)]">SWIGGY MCP</div>
-            <div className="text-xs font-mono-meta font-bold text-emerald-600 flex items-center justify-center gap-1 mt-1">
-              <ShoppingBag className="w-3.5 h-3.5" /> ONLINE
+            <div className={`text-xs font-mono-meta font-bold ${isLive ? 'text-emerald-600' : 'text-[var(--text-secondary)]'} flex items-center justify-center gap-1 mt-1`}>
+              <ShoppingBag className="w-3.5 h-3.5" /> {isLive ? 'ONLINE' : 'SAMPLE'}
             </div>
           </div>
         </div>
