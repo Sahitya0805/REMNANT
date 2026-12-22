@@ -1,5 +1,6 @@
 import React from 'react';
 import type { OrderMemory } from '../types/memory';
+import { isLateNight, isMorning, orderDay } from '../ai/semanticSearch';
 import { User, ShoppingBag, RotateCcw, ShieldCheck } from 'lucide-react';
 
 interface ProfileViewProps {
@@ -15,24 +16,19 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   onSelectMemory,
   onReorder
 }) => {
-  const clusters = [
-    { name: 'Late Nights 🌙', filterKeyword: 'Late Night', icon: '🌙' },
-    { name: 'Exam Weeks 📚', filterKeyword: 'Exam', icon: '📚' },
-    { name: 'Family Dinners 🥘', filterKeyword: 'Family', icon: '🥘' },
-    { name: 'Birthdays 🎂', filterKeyword: 'Birthday', icon: '🎂' },
-    { name: 'Rainy Days 🌧️', filterKeyword: 'Rain', icon: '🌧️' },
-    { name: 'Comfort Food 🍜', filterKeyword: 'Comfort', icon: '🍜' },
-  ];
+  const collections = [
+    { name: 'Late Nights', icon: '🌙', includes: isLateNight },
+    { name: 'Mornings', icon: '☀️', includes: isMorning },
+    { name: 'Weekends', icon: '🛋️', includes: (m: OrderMemory) => [0, 6].includes(orderDay(m)?.getDay() ?? -1) },
+    { name: 'Groceries', icon: '🛒', includes: (m: OrderMemory) => m.category === 'Instamart' },
+    { name: 'Birthdays', icon: '🎂', includes: (m: OrderMemory) => /birthday/i.test(`${m.title} ${m.festivalOrEvent ?? ''}`) },
+    { name: 'Rainy Days', icon: '🌧️', includes: (m: OrderMemory) => /rain|monsoon/i.test(m.weather) },
+  ].filter(collection => memories.some(collection.includes));
 
   const [activeCluster, setActiveCluster] = React.useState<string | null>(null);
 
-  const filteredMemories = activeCluster
-    ? memories.filter(m => 
-        m.title.toLowerCase().includes(activeCluster.toLowerCase()) || 
-        m.storyNarrative.toLowerCase().includes(activeCluster.toLowerCase()) ||
-        (m.festivalOrEvent && m.festivalOrEvent.toLowerCase().includes(activeCluster.toLowerCase()))
-      )
-    : memories;
+  const activeCollection = collections.find(collection => collection.name === activeCluster);
+  const filteredMemories = activeCollection ? memories.filter(activeCollection.includes) : memories;
 
   return (
     <div className="max-w-7xl mx-auto px-6 lg:px-12 py-12 space-y-10 font-sans">
@@ -74,16 +70,16 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       <div className="space-y-4">
         <div className="flex items-center justify-between text-xs font-mono-meta text-[var(--text-secondary)] border-b border-[var(--border-color)] pb-3 uppercase tracking-wider">
           <h3 className="font-bold text-[var(--text-primary)] text-base font-sans">MEMORY COLLECTIONS</h3>
-          <span>AI CURATED</span>
+          <span>FROM YOUR ORDERS</span>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-4">
-          {clusters.map((c, idx) => {
-            const isSelected = activeCluster === c.filterKeyword;
+          {collections.map((c, idx) => {
+            const isSelected = activeCluster === c.name;
             return (
               <button
                 key={idx}
-                onClick={() => setActiveCluster(isSelected ? null : c.filterKeyword)}
+                onClick={() => setActiveCluster(isSelected ? null : c.name)}
                 className={`p-5 rounded-2xl border text-center space-y-2 transition-all cursor-pointer ${
                   isSelected
                     ? 'bg-[var(--accent-color)] text-white border-[var(--accent-color)] font-extrabold shadow-sm'
@@ -103,9 +99,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         <div className="flex items-center justify-between text-xs font-mono-meta text-[var(--text-secondary)] border-b border-[var(--border-color)] pb-3 uppercase tracking-wider">
           <h4 className="font-bold text-[var(--text-primary)] text-base font-sans flex items-center gap-2">
             <span>ARCHIVED ITEMS</span>
-            {activeCluster && (
+            {activeCollection && (
               <span className="text-xs px-3 py-0.5 rounded-full bg-[var(--accent-color)]/10 text-[var(--accent-color)] border border-[var(--accent-color)]/30 font-bold">
-                CLUSTER: "{activeCluster}"
+                {activeCollection.name}
               </span>
             )}
           </h4>

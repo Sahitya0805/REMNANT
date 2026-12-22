@@ -1,7 +1,6 @@
 import React from 'react';
 import { AnimatedChecklist } from './integration/AnimatedChecklist';
 import { TimelineCard } from './integration/TimelineCard';
-import { MetricCards } from './integration/MetricCards';
 import { ArchitectureFlow } from './integration/ArchitectureFlow';
 
 export const IntegrationOverview: React.FC = () => {
@@ -11,7 +10,7 @@ export const IntegrationOverview: React.FC = () => {
       {/* Section Header */}
       <div className="space-y-3 text-center max-w-2xl mx-auto">
         <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-[var(--border-color)] bg-[var(--bg-surface)] text-xs font-mono-meta text-[var(--accent-color)] font-bold uppercase tracking-widest">
-          ● TECHNICAL SPECIFICATION
+          ● HOW IT WORKS
         </div>
         
         <h2 className="text-4xl md:text-5xl font-extrabold text-[var(--text-primary)] tracking-tight">
@@ -19,7 +18,7 @@ export const IntegrationOverview: React.FC = () => {
         </h2>
 
         <p className="text-sm md:text-base text-[var(--text-secondary)] leading-relaxed font-sans">
-          Everything required to securely transform your commerce history into a searchable memory archive.
+          How REMNANT reads your recent Swiggy orders, and what happens to them.
         </p>
       </div>
 
@@ -28,9 +27,6 @@ export const IntegrationOverview: React.FC = () => {
         <AnimatedChecklist />
         <TimelineCard />
       </div>
-
-      {/* Metric Cards */}
-      <MetricCards />
 
       {/* System Architecture Pipeline Flow */}
       <ArchitectureFlow />

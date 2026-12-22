@@ -5,28 +5,28 @@ export const TimelineCard: React.FC = () => {
   const steps = [
     {
       num: '1',
-      title: 'User Authentication',
-      desc: 'Phone number verification using secure OTP.'
+      title: 'Swiggy handles your login',
+      desc: "You enter your phone number and OTP on Swiggy's page. REMNANT never sees the OTP."
     },
     {
       num: '2',
-      title: 'Consent Based Access',
-      desc: 'Orders are imported only after explicit user approval.'
+      title: 'Nothing loads without your approval',
+      desc: 'Orders are read only after you log in and allow it on Swiggy.'
     },
     {
       num: '3',
-      title: 'Encrypted Storage',
-      desc: 'Commerce history remains encrypted in the backend.'
+      title: 'No saved copy of your Swiggy orders',
+      desc: 'They are fetched from Swiggy each time you open REMNANT.'
     },
     {
       num: '4',
-      title: 'AI Memory Processing',
-      desc: 'Orders are transformed into contextual memories.'
+      title: 'Read only',
+      desc: 'REMNANT cannot place, change or cancel an order.'
     },
     {
       num: '5',
-      title: 'User Controlled Data',
-      desc: 'Users can export or permanently delete their archive anytime.'
+      title: 'Your own memories stay in this browser',
+      desc: 'Memories you type are saved on this device. Clearing the site data removes them.'
     }
   ];
 
@@ -40,10 +40,10 @@ export const TimelineCard: React.FC = () => {
     >
       <div className="space-y-2 border-b border-[var(--border-color)] pb-4">
         <h3 className="text-2xl font-extrabold text-[var(--text-primary)] tracking-tight">
-          Platform & Security
+          Your Data
         </h3>
         <p className="text-xs font-mono-meta text-[var(--text-secondary)]">
-          Zero-trust data security & user privacy workflow
+          What REMNANT does with your orders
         </p>
       </div>
 
@@ -72,10 +72,6 @@ export const TimelineCard: React.FC = () => {
             </div>
           </motion.div>
         ))}
-      </div>
-
-      <div className="pt-2 text-xs font-mono-meta text-[var(--text-secondary)] flex items-center gap-2">
-        <span>🔒 End-to-End Privacy Guaranteed</span>
       </div>
 
     </motion.div>

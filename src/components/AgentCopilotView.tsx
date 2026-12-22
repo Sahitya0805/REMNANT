@@ -20,20 +20,14 @@ export const AgentCopilotView: React.FC<AgentCopilotViewProps> = ({
       sender: 'agent',
       text: `What are you trying to remember?`,
       timestamp: 'NOW',
-      suggestedActions: [
-        'Coffee after interview',
-        'Rainy day ramen',
-        'Mom\'s birthday cake',
-        'IPL finals biryani'
-      ]
+      suggestedActions: [...new Set(memories.map(mem => mem.festivalOrEvent || mem.restaurantOrStore))].slice(0, 4)
     }
   ]);
   const [inputText, setInputText] = useState(initialQuery);
-  const [isProcessing, setIsProcessing] = useState(false);
 
-  const handleSendMessage = async (textToSend?: string) => {
+  const handleSendMessage = (textToSend?: string) => {
     const query = textToSend || inputText;
-    if (!query.trim() || isProcessing) return;
+    if (!query.trim()) return;
 
     const userMsg: AgentChatMessage = {
       id: 'user-' + Date.now(),
@@ -44,24 +38,7 @@ export const AgentCopilotView: React.FC<AgentCopilotViewProps> = ({
 
     setMessages(prev => [...prev, userMsg]);
     setInputText('');
-    setIsProcessing(true);
-
-    try {
-      const agentResponse = await MemoryReasonerAgent.processUserQuery(query, memories);
-
-      if (agentResponse.attachedMemories && agentResponse.attachedMemories.length > 0) {
-        const top = agentResponse.attachedMemories[0];
-        agentResponse.text = `I found something.\n\n${top.date.toUpperCase()}\n${top.time}\n${top.restaurantOrStore}\n${top.weather}\n\n"${top.storyNarrative}"`;
-      } else {
-        agentResponse.text = `I found something.\n\nSearching archive for "${query}"...`;
-      }
-
-      setMessages(prev => [...prev, agentResponse]);
-    } catch (err) {
-      console.error('Recall error:', err);
-    } finally {
-      setIsProcessing(false);
-    }
+    setMessages(prev => [...prev, MemoryReasonerAgent.processUserQuery(query, memories)]);
   };
 
   return (
@@ -72,7 +49,7 @@ export const AgentCopilotView: React.FC<AgentCopilotViewProps> = ({
           Recall
         </h2>
         <p className="text-xs font-mono-meta text-[var(--text-secondary)] mt-1">
-          AI Memory Curator
+          Search your orders by dish, restaurant, month or occasion
         </p>
       </div>
 
@@ -139,12 +116,6 @@ export const AgentCopilotView: React.FC<AgentCopilotViewProps> = ({
             </div>
           ))}
 
-          {isProcessing && (
-            <div className="flex items-center gap-2 text-[var(--accent-color)] font-mono-meta text-xs italic p-3 rounded-2xl border border-[var(--border-color)] max-w-sm">
-              <span className="w-2 h-2 rounded-full bg-[var(--accent-color)] animate-ping" />
-              <span>Searching memory archive...</span>
-            </div>
-          )}
         </div>
 
         {/* Input Field */}
@@ -160,7 +131,7 @@ export const AgentCopilotView: React.FC<AgentCopilotViewProps> = ({
             />
             <button
               onClick={() => handleSendMessage()}
-              disabled={isProcessing || !inputText.trim()}
+              disabled={!inputText.trim()}
               className="p-2 text-[var(--accent-color)] hover:text-[var(--accent-hover)] transition-colors disabled:opacity-40"
             >
               <Send className="w-5 h-5" />

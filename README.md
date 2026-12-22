@@ -12,14 +12,14 @@ People don't remember restaurant names or receipt numbers — they remember mome
 - *"The biryani I ate after India won the IPL finals."*
 - *"The cake I ordered for mom's 50th birthday."*
 
-**REMNANT** turns every order into a permanent, searchable AI memory graph. Instead of browsing food menus, users search their life through natural language context.
+**REMNANT** shows your recent Swiggy orders as memories you can search and add to.
 
 ---
 
 ## 🏛️ Key Capabilities
 
 - **3D Particle Archive Void**: Visualizes commercial history as an interactive 3D WebGL particle space.
-- **The Recall Curator AI**: Non-chatbot AI memory curator that reconstructs subconscious life moments (*"I found something."*).
+- **Recall**: Searches your orders by dish, restaurant, month, weekday or late night, and says so when nothing matches.
 - **Dual-Color Editorial Themes**: Parchment Beige (`#F5EFE6`) & Noir Charcoal (`#090909`).
 - **Signature Orange Memory Thread**: Interactive canvas thread following cursor movements to stitch memories together.
 - **Live Swiggy orders**: Log in on Swiggy's own page to see your 15 latest Food orders and the last 15 days of Instamart. Swiggy MCP has no Dineout booking history.

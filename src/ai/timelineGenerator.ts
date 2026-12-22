@@ -8,16 +8,14 @@ export interface TimelineGroup {
 }
 
 export interface FoodWrappedStats {
-  year: string;
+  /** First and last order date, YYYY-MM-DD. */
+  from: string;
+  to: string;
   totalMemories: number;
   totalSpent: number;
-  topRestaurant: string;
-  topDish: string;
-  dominantMood: string;
-  rainiestMemory: OrderMemory;
-  mostEmotionalMemory: OrderMemory;
-  moneySavedWithOffers: number;
-  healthScore: number;
+  topStore: { name: string; count: number };
+  topItem: { name: string; count: number };
+  biggestOrder: OrderMemory;
 }
 
 export class TimelineGenerator {
@@ -53,24 +51,24 @@ export class TimelineGenerator {
     return groups;
   }
 
+  /** Needs at least one memory. Every figure is counted from the memories passed in. */
   public static generateFoodWrapped(memories: OrderMemory[]): FoodWrappedStats {
-    const totalSpent = memories.reduce((sum, m) => sum + m.totalAmount, 0);
-    const topRestaurant = 'Blue Tokai & Meghana Foods';
-    const topDish = 'Vietnamese Cold Brew';
-    const rainiestMemory = memories.find(m => m.weather.includes('Rain')) || memories[0];
-    const mostEmotionalMemory = memories.find(m => m.id === 'mem-103') || memories[0];
-
+    const dates = memories.map(m => m.date).sort();
     return {
-      year: '2025 - 2026',
+      from: dates[0],
+      to: dates[dates.length - 1],
       totalMemories: memories.length,
-      totalSpent,
-      topRestaurant,
-      topDish,
-      dominantMood: 'Focused & Celebratory ✨',
-      rainiestMemory,
-      mostEmotionalMemory,
-      moneySavedWithOffers: Math.round(totalSpent * 0.18),
-      healthScore: 84
+      totalSpent: memories.reduce((sum, m) => sum + m.totalAmount, 0),
+      topStore: mostCommon(memories.map(m => m.restaurantOrStore)),
+      topItem: mostCommon(memories.flatMap(m => m.items.flatMap(item => Array<string>(item.quantity).fill(item.name)))),
+      biggestOrder: memories.reduce((max, m) => (m.totalAmount > max.totalAmount ? m : max)),
     };
   }
+}
+
+function mostCommon(names: string[]): { name: string; count: number } {
+  const counts = new Map<string, number>();
+  names.forEach(name => counts.set(name, (counts.get(name) ?? 0) + 1));
+  const [name, count] = [...counts].reduce((top, entry) => (entry[1] > top[1] ? entry : top), ['', 0]);
+  return { name, count };
 }

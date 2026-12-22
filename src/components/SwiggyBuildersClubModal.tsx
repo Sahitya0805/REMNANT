@@ -55,7 +55,7 @@ export const SwiggyBuildersClubModal: React.FC<SwiggyBuildersClubModalProps> = (
               People don't remember restaurant names — they remember moments (*"Coffee during internship"*, *"Biryani after IPL victory"*).
             </p>
             <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-              Current apps only answer <em>"What do you want to buy?"</em> REMNANT builds an AI memory graph of your commerce life, allowing natural language search through life context.
+              Current apps only answer <em>"What do you want to buy?"</em> REMNANT shows your recent orders as memories you can search and add to.
             </p>
           </div>
 
@@ -67,10 +67,10 @@ export const SwiggyBuildersClubModal: React.FC<SwiggyBuildersClubModalProps> = (
             </div>
             <div className="space-y-2 text-xs font-mono-meta text-[var(--text-secondary)]">
               <div className="p-2 rounded bg-[var(--bg-surface)] border border-[var(--border-color)]">
-                <span className="text-[var(--accent-color)] font-bold">Phase 1 (Submission):</span> Decoupled Swiggy MCP Data Adapter (<code className="text-[var(--text-primary)]">SwiggyMcpDataAdapter.ts</code>).
+                <span className="text-[var(--accent-color)] font-bold">Live now:</span> Swiggy login, with recent Food and Instamart orders.
               </div>
               <div className="p-2 rounded bg-[var(--bg-surface)] border border-[var(--border-color)]">
-                <span className="text-[var(--accent-color)] font-bold">Phase 2 (Post Approval):</span> Direct live endpoints for Swiggy Food, Instamart, and Dineout.
+                <span className="text-[var(--accent-color)] font-bold">Planned:</span> Reordering, with a clear confirmation before anything is placed.
               </div>
             </div>
           </div>
@@ -80,27 +80,27 @@ export const SwiggyBuildersClubModal: React.FC<SwiggyBuildersClubModalProps> = (
         {/* 3 Technical Innovation Pillars */}
         <div className="space-y-4 pt-2">
           <div className="text-xs font-mono-meta text-[var(--text-secondary)] uppercase tracking-wider font-bold">
-            TECHNICAL INNOVATION PIPELINE
+            WHAT IT DOES
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             
             <div className="p-5 rounded-2xl bg-[var(--bg-primary)] border border-[var(--border-color)] space-y-2">
               <BrainCircuit className="w-5 h-5 text-[var(--accent-color)]" />
-              <h4 className="font-bold text-xs font-mono-meta text-[var(--text-primary)]">35D SEMANTIC SEARCH</h4>
-              <p className="text-xs text-[var(--text-secondary)]">Vector embeddings link food orders with weather, time of day, and emotional state.</p>
+              <h4 className="font-bold text-xs font-mono-meta text-[var(--text-primary)]">ORDER SEARCH</h4>
+              <p className="text-xs text-[var(--text-secondary)]">Find orders by dish, restaurant, month, or late night.</p>
             </div>
 
             <div className="p-5 rounded-2xl bg-[var(--bg-primary)] border border-[var(--border-color)] space-y-2">
               <HeartHandshake className="w-5 h-5 text-[var(--accent-color)]" />
-              <h4 className="font-bold text-xs font-mono-meta text-[var(--text-primary)]">1-CLICK MCP REORDER</h4>
-              <p className="text-xs text-[var(--text-secondary)]">Instantly trigger Swiggy cart reorders directly from past subconscious memories.</p>
+              <h4 className="font-bold text-xs font-mono-meta text-[var(--text-primary)]">REORDER (PLANNED)</h4>
+              <p className="text-xs text-[var(--text-secondary)]">The button is a preview today and places no order.</p>
             </div>
 
             <div className="p-5 rounded-2xl bg-[var(--bg-primary)] border border-[var(--border-color)] space-y-2">
               <ShieldCheck className="w-5 h-5 text-[var(--accent-color)]" />
-              <h4 className="font-bold text-xs font-mono-meta text-[var(--text-primary)]">ZERO-TRUST SECURITY</h4>
-              <p className="text-xs text-[var(--text-secondary)]">User verified OTP authentication and encrypted personal order history.</p>
+              <h4 className="font-bold text-xs font-mono-meta text-[var(--text-primary)]">SWIGGY LOGIN</h4>
+              <p className="text-xs text-[var(--text-secondary)]">The OTP is entered on Swiggy's page, and REMNANT keeps no copy of your Swiggy orders.</p>
             </div>
 
           </div>
@@ -120,7 +120,7 @@ export const SwiggyBuildersClubModal: React.FC<SwiggyBuildersClubModalProps> = (
               }}
               className="px-5 py-2.5 bg-[var(--accent-color)] hover:bg-[var(--accent-hover)] text-white font-medium rounded-xl transition-all shadow-sm"
             >
-              Test Swiggy MCP Ingestion
+              Connect Swiggy
             </button>
             <button
               onClick={onClose}

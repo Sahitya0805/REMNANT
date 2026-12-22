@@ -1,96 +1,91 @@
 import type { OrderMemory } from '../types/memory';
-import { EmbeddingService } from './embeddingService';
 
 export interface SearchResult {
   memory: OrderMemory;
   similarityScore: number;
   matchReason: string;
+  matchedWords: string[];
 }
 
+export const NOT_RECORDED = 'Not recorded';
+
+const STOP_WORDS = new Set(
+  ('a about after all an and any are at before by did do during eat ate find food for from get got had have i in is it last me my of on or ' +
+  'order ordered orders our remember show some swiggy that the then there these this those time to was we were what when where which while who with you your')
+    .split(' ')
+);
+
+const toWords = (text: string) =>
+  text.toLowerCase().replace(/['’]s\b/g, '').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+
+/** Whole words, or a shared start for words of 4+ letters ("rain" finds "rainy", "dosas" finds "dosa"). */
+const sameWord = (a: string, b: string) =>
+  a === b || (Math.min(a.length, b.length) >= 4 && (a.startsWith(b) || b.startsWith(a)));
+
+const hourOf = (memory: OrderMemory) => (/^\d{2}:/.test(memory.time) ? Number(memory.time.slice(0, 2)) : null);
+
+export const isLateNight = (memory: OrderMemory) => {
+  const hour = hourOf(memory);
+  return hour !== null && (hour >= 22 || hour < 4);
+};
+
+export const isMorning = (memory: OrderMemory) => {
+  const hour = hourOf(memory);
+  return hour !== null && hour >= 5 && hour < 11;
+};
+
+/** Parses YYYY-MM-DD as a local calendar day, so the weekday and month don't shift with the time zone. */
+export const orderDay = (memory: OrderMemory): Date | null => {
+  const day = new Date(`${memory.date}T12:00:00`);
+  return Number.isNaN(day.getTime()) ? null : day;
+};
+
+function wordsOf(memory: OrderMemory): string[] {
+  const day = orderDay(memory);
+  return toWords([
+    memory.title,
+    memory.restaurantOrStore,
+    memory.category,
+    memory.festivalOrEvent ?? '',
+    ...[memory.mood, memory.weather, memory.location].filter(value => value !== NOT_RECORDED),
+    memory.storyNarrative,
+    ...memory.items.map(item => item.name),
+    ...memory.vectorTags,
+    isLateNight(memory) ? 'late night' : '',
+    isMorning(memory) ? 'morning breakfast' : '',
+    day ? day.toLocaleDateString('en-US', { weekday: 'long', month: 'long', year: 'numeric' }) : '',
+  ].join(' '));
+}
+
+/** The words of a query worth matching. Empty when it only has filler words. */
+export const searchWords = (query: string) =>
+  [...new Set(toWords(query).filter(word => !STOP_WORDS.has(word)))];
+
 export class SemanticSearchEngine {
+  /** Returns only orders that contain at least one of the query's words, best match first. */
   public static search(query: string, memories: OrderMemory[]): SearchResult[] {
     if (!query.trim()) {
-      return memories.map(m => ({
-        memory: m,
-        similarityScore: 1.0,
-        matchReason: 'Recent order history'
+      return memories.map(memory => ({
+        memory,
+        similarityScore: 1,
+        matchReason: 'Recent order history',
+        matchedWords: [],
       }));
     }
 
-    const queryVec = EmbeddingService.generateEmbedding(query);
-    const queryLower = query.toLowerCase();
-
-    const results: SearchResult[] = memories.map(mem => {
-      const memVec = EmbeddingService.generateEmbedding(mem);
-      const vectorScore = EmbeddingService.cosineSimilarity(queryVec, memVec);
-
-      let keywordBoost = 0;
-      const reasons: string[] = [];
-
-      if (mem.festivalOrEvent && queryLower.includes(mem.festivalOrEvent.toLowerCase())) {
-        keywordBoost += 0.35;
-        reasons.push(`Matched event: "${mem.festivalOrEvent}"`);
-      }
-
-      if (queryLower.includes('cold coffee') && mem.vectorTags.includes('cold brew')) {
-        keywordBoost += 0.4;
-        reasons.push('Matched cold coffee memory context');
-      }
-
-      if (queryLower.includes('rain') || queryLower.includes('rainy')) {
-        if (mem.weather.toLowerCase().includes('rain') || mem.vectorTags.includes('ramen')) {
-          keywordBoost += 0.4;
-          reasons.push('Matched monsoon/rainy weather memory');
-        }
-      }
-
-      if (queryLower.includes('late night') || queryLower.includes('exam') || queryLower.includes('finals')) {
-        if (mem.mood.toLowerCase().includes('focused') || mem.vectorTags.includes('late night')) {
-          keywordBoost += 0.35;
-          reasons.push('Matched late night exam prep context');
-        }
-      }
-
-      if (queryLower.includes('mom') || queryLower.includes('birthday') || queryLower.includes('cake')) {
-        if (mem.vectorTags.includes('cake') || mem.vectorTags.includes('birthday')) {
-          keywordBoost += 0.45;
-          reasons.push('Matched family birthday celebration context');
-        }
-      }
-
-      if (queryLower.includes('ipl') || queryLower.includes('match') || queryLower.includes('biryani')) {
-        if (mem.vectorTags.includes('ipl finals') || mem.vectorTags.includes('biryani')) {
-          keywordBoost += 0.4;
-          reasons.push('Matched IPL finals victory feast');
-        }
-      }
-
-      if (queryLower.includes('dosa') || queryLower.includes('interview')) {
-        if (mem.vectorTags.includes('dosa') || mem.vectorTags.includes('interview')) {
-          keywordBoost += 0.4;
-          reasons.push('Matched post-interview dosa celebration');
-        }
-      }
-
-      if (queryLower.includes('groceries') || queryLower.includes('diwali') || queryLower.includes('monthly')) {
-        if (mem.category === 'Instamart' || mem.vectorTags.includes('groceries')) {
-          keywordBoost += 0.35;
-          reasons.push('Matched Instamart grocery memory');
-        }
-      }
-
-      const finalScore = Math.min(0.99, Number((vectorScore * 0.6 + keywordBoost).toFixed(2)));
-      const reasonText = reasons.length > 0 ? reasons.join(' • ') : `Semantic similarity (${Math.round(finalScore * 100)}%)`;
-
-      return {
-        memory: mem,
-        similarityScore: finalScore,
-        matchReason: reasonText
-      };
-    });
-
-    return results
-      .filter(r => r.similarityScore > 0.15)
+    const wanted = searchWords(query);
+    return memories
+      .map(memory => {
+        const words = wordsOf(memory);
+        const matchedWords = wanted.filter(word => words.some(other => sameWord(word, other)));
+        return {
+          memory,
+          similarityScore: wanted.length ? matchedWords.length / wanted.length : 0,
+          matchReason: `Matched ${matchedWords.join(', ')}`,
+          matchedWords,
+        };
+      })
+      .filter(result => result.matchedWords.length > 0)
       .sort((a, b) => b.similarityScore - a.similarityScore);
   }
 }

@@ -26,9 +26,10 @@ export const SwiggySyncModal: React.FC<SwiggySyncModalProps> = ({
   const [store, setStore] = useState('');
   const [category, setCategory] = useState<OrderCategory>('Food');
   const [itemName, setItemName] = useState('');
-  const [itemPrice, setItemPrice] = useState('350');
-  const [userMood, setUserMood] = useState('Focused & Happy');
-  const [userWeather, setUserWeather] = useState('Late Night 🌙');
+  const [itemPrice, setItemPrice] = useState('');
+  const [userMood, setUserMood] = useState('');
+  const [userWeather, setUserWeather] = useState('');
+  const [date, setDate] = useState(() => new Date().toLocaleDateString('en-CA'));
 
   if (!isOpen) return null;
 
@@ -43,13 +44,14 @@ export const SwiggySyncModal: React.FC<SwiggySyncModalProps> = ({
 
   const handleManualSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title || !store || !itemName) return;
+    if (!title || !store || !itemName || !date) return;
 
     const newMemory = MemoryExtractor.extractMemory({
       title,
       restaurantOrStore: store,
       category,
-      items: [{ name: itemName, price: parseFloat(itemPrice) || 300, quantity: 1 }],
+      items: [{ name: itemName, price: parseFloat(itemPrice) || 0, quantity: 1 }],
+      date,
       userMood,
       userWeather
     });
@@ -181,6 +183,8 @@ export const SwiggySyncModal: React.FC<SwiggySyncModalProps> = ({
                 <label className="block text-slate-300 font-semibold mb-1">TOTAL (₹)</label>
                 <input
                   type="number"
+                  required
+                  min="0"
                   value={itemPrice}
                   onChange={(e) => setItemPrice(e.target.value)}
                   className="w-full bg-[#050505] border border-white/10 rounded-xl px-3 py-2 text-white outline-none focus:border-[#FF6A00]"
@@ -188,9 +192,21 @@ export const SwiggySyncModal: React.FC<SwiggySyncModalProps> = ({
               </div>
             </div>
 
+            <div>
+              <label htmlFor="remnant-date" className="block text-slate-300 font-semibold mb-1">DATE</label>
+              <input
+                id="remnant-date"
+                type="date"
+                required
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                className="w-full bg-[#050505] border border-white/10 rounded-xl px-3 py-2 text-white outline-none focus:border-[#FF6A00] [color-scheme:dark]"
+              />
+            </div>
+
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-slate-300 font-semibold mb-1">MOOD</label>
+                <label className="block text-slate-300 font-semibold mb-1">MOOD (OPTIONAL)</label>
                 <input
                   type="text"
                   value={userMood}
@@ -200,7 +216,7 @@ export const SwiggySyncModal: React.FC<SwiggySyncModalProps> = ({
                 />
               </div>
               <div>
-                <label className="block text-slate-300 font-semibold mb-1">WEATHER</label>
+                <label className="block text-slate-300 font-semibold mb-1">WEATHER (OPTIONAL)</label>
                 <input
                   type="text"
                   value={userWeather}

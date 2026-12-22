@@ -208,6 +208,7 @@ export function App() {
             }}
             searchQuery={heroSearchQuery}
             onSearchChange={setHeroSearchQuery}
+            onOpenSync={() => setIsSyncModalOpen(true)}
           />
         )}
 

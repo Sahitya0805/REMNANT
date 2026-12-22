@@ -7,12 +7,14 @@ interface ManifestoViewProps {
   onEnterArchive: () => void;
   searchQuery: string;
   onSearchChange: (query: string) => void;
+  onOpenSync: () => void;
 }
 
 export const ManifestoView: React.FC<ManifestoViewProps> = ({
   onEnterArchive,
   searchQuery,
-  onSearchChange
+  onSearchChange,
+  onOpenSync
 }) => {
   const [isBuildersModalOpen, setIsBuildersModalOpen] = useState(false);
 
@@ -87,22 +89,22 @@ export const ManifestoView: React.FC<ManifestoViewProps> = ({
         
         <div className="space-y-2 border-b border-[var(--border-color)] pb-12">
           <h2 className="text-5xl font-extrabold text-[var(--text-primary)] tracking-tight">Remember.</h2>
-          <p className="text-sm font-mono-meta text-[var(--text-secondary)]">Every purchase leaves a permanent subconscious memory.</p>
+          <p className="text-sm font-mono-meta text-[var(--text-secondary)]">See your recent Swiggy orders as memories.</p>
         </div>
 
         <div className="space-y-2 border-b border-[var(--border-color)] pb-12">
           <h2 className="text-5xl font-extrabold text-[var(--text-primary)] tracking-tight">Connect.</h2>
-          <p className="text-sm font-mono-meta text-[var(--text-secondary)]">Weather, moods, exam sprints, and late nights linked together.</p>
+          <p className="text-sm font-mono-meta text-[var(--text-secondary)]">Add your own memories, with the mood and weather you remember.</p>
         </div>
 
         <div className="space-y-2 border-b border-[var(--border-color)] pb-12">
           <h2 className="text-5xl font-extrabold text-[var(--text-primary)] tracking-tight">Rediscover.</h2>
-          <p className="text-sm font-mono-meta text-[var(--text-secondary)]">Search by natural life context instead of restaurant menus.</p>
+          <p className="text-sm font-mono-meta text-[var(--text-secondary)]">Search by dish, restaurant, month or late night.</p>
         </div>
 
         <div className="space-y-2 pb-6">
           <h2 className="text-5xl font-extrabold text-[var(--text-primary)] tracking-tight">Relive.</h2>
-          <p className="text-sm font-mono-meta text-[var(--text-secondary)]">1-click Swiggy MCP reorders directly from past moments.</p>
+          <p className="text-sm font-mono-meta text-[var(--text-secondary)]">Look back through your orders, month by month.</p>
         </div>
 
       </div>
@@ -114,7 +116,7 @@ export const ManifestoView: React.FC<ManifestoViewProps> = ({
       <SwiggyBuildersClubModal
         isOpen={isBuildersModalOpen}
         onClose={() => setIsBuildersModalOpen(false)}
-        onOpenSync={() => {}}
+        onOpenSync={onOpenSync}
       />
 
     </div>

@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import type { OrderMemory } from '../types/memory';
 import { TimelineGenerator } from '../ai/timelineGenerator';
 import confetti from 'canvas-confetti';
-import { Play, Pause, X, ArrowRight, Radio } from 'lucide-react';
+import { Play, Pause, X, ArrowRight } from 'lucide-react';
 
 interface CinematicWrappedMovieProps {
   isOpen: boolean;
@@ -24,45 +24,40 @@ export const CinematicWrappedMovie: React.FC<CinematicWrappedMovieProps> = ({
     }
   }, [isOpen]);
 
-  const stats = TimelineGenerator.generateFoodWrapped(memories);
+  const stats = memories.length > 0 ? TimelineGenerator.generateFoodWrapped(memories) : null;
 
-  const scenes = [
+  const scenes = stats ? [
     {
-      chapter: "01 • CHAPTER OPENING",
-      title: "MEMORIES 2026",
-      stat: `${stats.totalMemories} MEMORIES RECORDED`,
-      desc: "Every transaction transformed into lifelong context.",
-      icon: Radio
+      chapter: "01 • YOUR ORDERS",
+      title: "REWIND",
+      stat: `${stats.totalMemories} ${stats.totalMemories === 1 ? 'ORDER' : 'ORDERS'}`,
+      desc: `From ${stats.from} to ${stats.to}.`
     },
     {
-      chapter: "02 • FOCUS RITUAL",
-      title: "FOCUS SANCTUARY",
-      stat: stats.topRestaurant.toUpperCase(),
-      desc: "Your haven for late-night cold brews and victory celebrations.",
-      icon: Radio
+      chapter: "02 • MOST VISITED",
+      title: "TOP PLACE",
+      stat: stats.topStore.name.toUpperCase(),
+      desc: `Ordered from ${stats.topStore.count} ${stats.topStore.count === 1 ? 'time' : 'times'}.`
     },
     {
-      chapter: "03 • EMOTIONAL SIGNATURE",
-      title: "DOMINANT MOOD",
-      stat: stats.dominantMood.toUpperCase(),
-      desc: "High-octane exam focus + victory celebrations with college roommates.",
-      icon: Radio
+      chapter: "03 • MOST ORDERED",
+      title: "TOP ITEM",
+      stat: stats.topItem.name.toUpperCase(),
+      desc: `Ordered ${stats.topItem.count} ${stats.topItem.count === 1 ? 'time' : 'times'}.`
     },
     {
-      chapter: "04 • MILESTONE HIGHLIGHT",
-      title: "MOST EMOTIONAL MEMORY",
-      stat: stats.mostEmotionalMemory.title.toUpperCase(),
-      desc: stats.mostEmotionalMemory.storyNarrative,
-      icon: Radio
+      chapter: "04 • BIGGEST ORDER",
+      title: stats.biggestOrder.restaurantOrStore.toUpperCase(),
+      stat: `₹${stats.biggestOrder.totalAmount}`,
+      desc: stats.biggestOrder.storyNarrative
     },
     {
-      chapter: "05 • PANTRY SAVINGS",
-      title: "SAVINGS IMPACT",
-      stat: `₹${stats.moneySavedWithOffers} SAVED`,
-      desc: `Maintained an ${stats.healthScore}% health score with clean breakfast smoothie bowls!`,
-      icon: Radio
+      chapter: "05 • TOTAL",
+      title: "SPENT",
+      stat: `₹${stats.totalSpent}`,
+      desc: "Across the orders shown in REMNANT."
     }
-  ];
+  ] : [];
 
   useEffect(() => {
     if (!isOpen || !isPlaying) return;
@@ -79,7 +74,7 @@ export const CinematicWrappedMovie: React.FC<CinematicWrappedMovieProps> = ({
     return () => clearInterval(timer);
   }, [isOpen, isPlaying, scenes.length]);
 
-  if (!isOpen) return null;
+  if (!isOpen || scenes.length === 0) return null;
 
   const currentScene = scenes[currentSceneIdx];
 

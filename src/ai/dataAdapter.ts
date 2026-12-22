@@ -1,4 +1,5 @@
 import type { OrderCategory, OrderMemory } from '../types/memory';
+import { NOT_RECORDED } from './semanticSearch';
 
 /** One order as returned by /api/orders (see api/_lib/swiggyOrders.ts). */
 export interface LiveOrder {
@@ -16,8 +17,6 @@ export type SyncResult =
   | { state: 'live'; memories: OrderMemory[]; unavailable: string[] }
   | { state: 'signed_out' }
   | { state: 'error' };
-
-const NOT_RECORDED = 'Not recorded';
 
 function parseOrderedAt(value: string): Date | null {
   const epoch = /^\d{10,13}$/.test(value) ? Number(value) * (value.length === 10 ? 1000 : 1) : NaN;

@@ -6,16 +6,14 @@ export const AnimatedChecklist: React.FC = () => {
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
   const items = [
-    'Swiggy MCP APIs',
-    'Secure OAuth Authentication',
-    'User Verified OTP Login',
-    'AI Memory Engine',
-    'Semantic Search',
-    'Timeline Generator',
-    'Knowledge Graph Builder',
-    'Personal Memory Collections',
-    'Rewind Stories',
-    'Local User Preferences'
+    'Swiggy MCP for Food and Instamart',
+    "Login and OTP on Swiggy's own page",
+    'Your 15 latest Food orders',
+    'The last 15 days of Instamart',
+    'Search across your orders',
+    'Month-by-month timeline',
+    'Collections such as late nights',
+    'Memories you add yourself'
   ];
 
   return (
@@ -31,7 +29,7 @@ export const AnimatedChecklist: React.FC = () => {
           What REMNANT Uses
         </h3>
         <p className="text-xs font-mono-meta text-[var(--text-secondary)]">
-          Core technical modules & Swiggy MCP infrastructure
+          What works today
         </p>
       </div>
 
@@ -72,11 +70,6 @@ export const AnimatedChecklist: React.FC = () => {
             </motion.div>
           );
         })}
-      </div>
-
-      <div className="pt-2 text-xs font-mono-meta text-[var(--accent-color)] italic flex items-center gap-2">
-        <span className="w-2 h-2 rounded-full bg-[var(--accent-color)] animate-ping" />
-        <span>Production ready architecture</span>
       </div>
 
     </motion.div>

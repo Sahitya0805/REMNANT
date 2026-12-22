@@ -3,13 +3,11 @@ import { motion } from 'framer-motion';
 
 export const ArchitectureFlow: React.FC = () => {
   const nodes = [
-    'User',
-    'OTP Login',
+    'You',
+    'Swiggy login',
     'Swiggy MCP',
-    'Backend API',
-    'Memory Engine',
-    'Vector Search',
-    'REMNANT UI'
+    'REMNANT server',
+    'Your browser'
   ];
 
   return (
@@ -23,16 +21,12 @@ export const ArchitectureFlow: React.FC = () => {
       <div className="flex items-center justify-between border-b border-[var(--border-color)] pb-4">
         <div>
           <h3 className="text-xl font-extrabold text-[var(--text-primary)] tracking-tight">
-            System Architecture Flow
+            How Your Orders Reach You
           </h3>
           <p className="text-xs font-mono-meta text-[var(--text-secondary)] mt-0.5">
-            End-to-end data pipeline connected by animated memory threads
+            The path from Swiggy to this page
           </p>
         </div>
-        <span className="text-xs font-mono-meta text-[var(--accent-color)] font-bold uppercase tracking-wider flex items-center gap-1.5">
-          <span className="w-2 h-2 rounded-full bg-[var(--accent-color)] animate-ping" />
-          <span>LIVE PIPELINE</span>
-        </span>
       </div>
 
       {/* Horizontal Connected Node Pipeline */}
