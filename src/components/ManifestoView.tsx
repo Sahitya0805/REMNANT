@@ -30,13 +30,13 @@ export const ManifestoView: React.FC<ManifestoViewProps> = ({
           className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-[var(--accent-color)]/30 bg-[var(--accent-color)]/10 text-xs font-mono-meta text-[var(--accent-color)] font-bold hover:border-[var(--accent-color)] transition-all cursor-pointer shadow-sm"
         >
           <Sparkles className="w-3.5 h-3.5" />
-          <span>BUILT FOR SWIGGY BUILDERS CLUB 2026</span>
+          <span>Built for Swiggy Builders Club 2026</span>
         </button>
 
         {/* Emblem & Unbroken Title */}
         <div className="space-y-4 pt-2">
-          <h1 className="text-5xl sm:text-7xl md:text-8xl lg:text-9xl font-extrabold tracking-tight font-logo uppercase text-[var(--text-primary)] leading-none">
-            REMNANT
+          <h1 className="text-5xl sm:text-7xl md:text-8xl lg:text-9xl font-extrabold tracking-tight font-logo text-[var(--text-primary)] leading-none">
+            Remnant
           </h1>
         </div>
 
@@ -63,12 +63,7 @@ export const ManifestoView: React.FC<ManifestoViewProps> = ({
         <div className="pt-4 flex flex-col sm:flex-row items-center justify-center gap-4">
           <button
             onClick={onEnterArchive}
-            className="inline-flex items-center gap-3 font-medium text-base text-white transition-all duration-300 hover:-translate-y-0.5"
-            style={{
-              backgroundColor: '#C96A1A',
-              borderRadius: '18px',
-              padding: '18px 40px',
-            }}
+            className="inline-flex items-center gap-3 px-10 py-4 rounded-lg bg-[var(--accent-color)] hover:bg-[var(--accent-hover)] font-bold text-base text-white"
           >
             <span>Remember</span>
             <ArrowRight className="w-5 h-5" />
@@ -104,7 +99,7 @@ export const ManifestoView: React.FC<ManifestoViewProps> = ({
 
         <div className="space-y-2 pb-6">
           <h2 className="text-5xl font-extrabold text-[var(--text-primary)] tracking-tight">Relive.</h2>
-          <p className="text-sm font-mono-meta text-[var(--text-secondary)]">Look back through your orders, month by month.</p>
+          <p className="text-sm font-mono-meta text-[var(--text-secondary)]">Have the same meal again, or change it: veg only, double, or within a budget.</p>
         </div>
 
       </div>

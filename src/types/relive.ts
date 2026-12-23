@@ -20,6 +20,15 @@ export interface WantedMeal {
   store: string;
   storeId?: string;
   items: WantedItem[];
+  /** Swap meat for the closest veg dish. */
+  vegOnly?: boolean;
+}
+
+/** A change asked for on top of a memory, such as "same but veg, under ₹500". */
+export interface Remix {
+  vegOnly?: boolean;
+  maxPrice?: number;
+  times?: number;
 }
 
 export interface AddressOption {
@@ -43,6 +52,7 @@ export interface BasketLine {
   wanted: string;
   name: string;
   quantity: number;
+  maxQuantity?: number;
   /** A guide only. The bill comes from Swiggy's cart. */
   price?: number;
   isVeg?: boolean;
@@ -113,5 +123,14 @@ export type PlaceResult =
   /** Swiggy gave no clear answer, so the order may exist. Never retried automatically. */
   | { state: 'unclear'; message?: string }
   | { state: 'problem'; message: string };
+
+/** Where a food order is right now, in Swiggy's words. */
+export interface TrackResult {
+  title?: string;
+  detail?: string;
+  eta?: string;
+  percent?: number;
+  isFinished: boolean;
+}
 
 export type PaymentResult = { state: 'placed' | 'waiting' | 'failed' | 'cancelled' | 'cart_changed' | 'refund' | 'unclear' };

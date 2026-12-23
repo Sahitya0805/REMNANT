@@ -1,79 +1,78 @@
 @import "tailwindcss";
 
+@theme {
+  --font-sans: 'Bricolage Grotesque', system-ui, sans-serif;
+}
+
 @layer base {
+  /* Photo prints on a cool album page. Beet and ink keep REMNANT distinct from Swiggy's orange. */
   :root {
-    /* 🌙 Dark Mode — Noir Edition (Default) */
-    --bg-primary: #090909;
-    --bg-surface: #111111;
-    --bg-card: #171717;
-    --border-color: #2A2A2A;
-    --text-primary: #F5F2ED;
-    --text-secondary: #A7A29A;
-    --accent-color: #FF7A1A;
-    --accent-hover: #FF9B4D;
+    --bg-primary: #E8EDF1;
+    --bg-surface: #FFFFFF;
+    --bg-card: #FFFFFF;
+    --border-color: #C7D1DA;
+    --text-primary: #17233B;
+    --text-secondary: #51607A;
+    --accent-color: #8F1D53;
+    --accent-hover: #6F1440;
   }
 
-  body.theme-parchment {
-    /* 🌞 Light Mode — Parchment Edition */
-    --bg-primary: #F5EFE6;
-    --bg-surface: #FFFDF8;
-    --bg-card: #F9F4EC;
-    --border-color: #D8CFC2;
-    --text-primary: #1B1B1B;
-    --text-secondary: #6B6258;
-    --accent-color: #C86B1F;
-    --accent-hover: #B95C14;
+  body.theme-dark {
+    --bg-primary: #0F1727;
+    --bg-surface: #17233B;
+    --bg-card: #1C2A45;
+    --border-color: #34445F;
+    --text-primary: #EEF2F6;
+    --text-secondary: #A9B6C8;
+    --accent-color: #C73B7C;
+    --accent-hover: #AD2C68;
   }
 
   body {
     background-color: var(--bg-primary);
     color: var(--text-primary);
-    font-family: 'Geist', system-ui, sans-serif;
-    transition: background-color 0.4s ease, color 0.4s ease;
+    font-family: var(--font-sans);
   }
 
-  /* Subtle Archival Grain Overlay */
-  body::before {
-    content: "";
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100vw;
-    height: 100vh;
-    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.035'/%3E%3C/svg%3E");
-    pointer-events: none;
-    z-index: 1;
-    opacity: 0.7;
+  :focus-visible {
+    outline: 2px solid var(--accent-color);
+    outline-offset: 2px;
   }
 
   h1, h2, h3, h4, h5, h6 {
-    font-family: 'Cabinet Grotesk', system-ui, sans-serif;
     letter-spacing: -0.03em;
     font-weight: 800;
   }
 }
 
 .font-logo {
-  font-family: 'Cabinet Grotesk', system-ui, sans-serif;
-  letter-spacing: 0.25em;
-  text-transform: uppercase;
+  font-weight: 800;
+  letter-spacing: -0.04em;
 }
 
 .font-mono-meta {
-  font-family: 'IBM Plex Mono', monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A photo print: white border, soft shadow. */
+.print {
+  background-color: var(--bg-card);
+  padding: 10px 10px 14px;
+  box-shadow: 0 6px 18px rgb(23 35 59 / 0.14);
+}
+
+/* The orange date that film cameras burned into the corner. */
+.date-stamp {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 1.15rem;
+  color: #FFB13B;
+  text-shadow: 0 0 6px #FF6A00, 0 1px 2px rgb(0 0 0 / 0.55);
 }
 
 .editorial-card {
   background-color: var(--bg-card);
   border: 1px solid var(--border-color);
-  border-radius: 20px;
-  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.editorial-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
-  border-color: var(--accent-color);
+  border-radius: 12px;
 }
 
 .underline-search {
@@ -98,25 +97,4 @@
 }
 ::-webkit-scrollbar-thumb:hover {
   background: var(--accent-color);
-}
-
-/* A till receipt that prints in from the top, with a torn lower edge. */
-.receipt {
-  background-color: var(--bg-card);
-  color: var(--text-primary);
-  border-top: 4px solid var(--accent-color);
-  padding-bottom: 2.25rem;
-  --tooth: 12px;
-  mask: linear-gradient(#000 0 0) top / 100% calc(100% - var(--tooth)) no-repeat,
-    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(var(--tooth) * 2) var(--tooth) repeat-x;
-  animation: receipt-print 0.9s steps(14) both;
-}
-
-@keyframes receipt-print {
-  from { clip-path: inset(0 0 100% 0); }
-  to { clip-path: inset(0 0 0 0); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .receipt { animation: none; }
 }

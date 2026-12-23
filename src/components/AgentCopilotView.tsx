@@ -1,12 +1,14 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import type { OrderMemory, AgentChatMessage } from '../types/memory';
 import { MemoryReasonerAgent } from '../ai/memoryReasoner';
-import { wantsToRelive } from '../ai/relive';
+import { readRequest } from '../ai/request';
+import type { Remix } from '../types/relive';
+import { VoiceButton } from './VoiceButton';
 import { Send, RotateCcw } from 'lucide-react';
 
 interface AgentCopilotViewProps {
   memories: OrderMemory[];
-  onRelive: (mem: OrderMemory) => void;
+  onRelive: (mem: OrderMemory, remix?: Remix) => void;
   initialQuery?: string;
 }
 
@@ -24,7 +26,9 @@ export const AgentCopilotView: React.FC<AgentCopilotViewProps> = ({
       suggestedActions: [...new Set(memories.map(mem => mem.festivalOrEvent || mem.restaurantOrStore))].slice(0, 4)
     }
   ]);
-  const [inputText, setInputText] = useState(initialQuery);
+  // When several orders match, the changes asked for apply to whichever one is picked.
+  const remixById = useRef(new Map<string, Remix>());
+  const [inputText, setInputText] = useState('');
 
   const handleSendMessage = (textToSend?: string) => {
     const query = textToSend || inputText;
@@ -39,17 +43,28 @@ export const AgentCopilotView: React.FC<AgentCopilotViewProps> = ({
 
     setMessages(prev => [...prev, userMsg]);
     setInputText('');
-    const answer = MemoryReasonerAgent.processUserQuery(query, memories);
+    const request = readRequest(query);
+    const answer = MemoryReasonerAgent.processUserQuery(request.search, memories);
     setMessages(prev => [...prev, answer]);
     // Opening it only looks things up. Nothing is ordered until the bill is confirmed.
-    if (answer.foundExactly && wantsToRelive(query)) onRelive(answer.attachedMemories![0]);
+    if (answer.foundExactly && request.wantsToOrder) onRelive(answer.attachedMemories![0], request.remix);
+    else if (request.wantsToOrder) remixById.current.set(answer.id, request.remix);
   };
+
+  // Ask straight away when the question was typed or spoken on another screen.
+  const hasAsked = useRef(false);
+  useEffect(() => {
+    if (!initialQuery || hasAsked.current) return;
+    hasAsked.current = true;
+    handleSendMessage(initialQuery);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <div className="max-w-4xl mx-auto px-6 lg:px-12 py-12 space-y-8">
       
       <div className="border-b border-[var(--border-color)] pb-4">
-        <h2 className="text-2xl font-extrabold text-[var(--text-primary)] uppercase tracking-wide">
+        <h2 className="text-2xl font-extrabold text-[var(--text-primary)]">
           Recall
         </h2>
         <p className="text-xs font-mono-meta text-[var(--text-secondary)] mt-1">
@@ -89,7 +104,7 @@ export const AgentCopilotView: React.FC<AgentCopilotViewProps> = ({
                         <div className="flex items-center justify-between pt-2 border-t border-[var(--border-color)]">
                           <span className="text-xs font-mono-meta text-[var(--accent-color)]">{mem.date.toUpperCase()}</span>
                           <button
-                            onClick={() => onRelive(mem)}
+                            onClick={() => onRelive(mem, remixById.current.get(msg.id))}
                             className="px-3 py-1 bg-[var(--accent-color)] hover:bg-[var(--accent-hover)] text-white font-medium rounded-xl text-xs flex items-center gap-1 transition-all"
                           >
                             <RotateCcw className="w-3 h-3" />
@@ -130,10 +145,12 @@ export const AgentCopilotView: React.FC<AgentCopilotViewProps> = ({
               value={inputText}
               onChange={(e) => setInputText(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
-              placeholder="Remember..."
+              placeholder="Mom's birthday cake, but veg"
               className="w-full bg-transparent text-[var(--text-primary)] font-sans text-base placeholder-[var(--text-secondary)] outline-none"
             />
+            <VoiceButton onHeard={handleSendMessage} />
             <button
+              aria-label="Send"
               onClick={() => handleSendMessage()}
               disabled={!inputText.trim()}
               className="p-2 text-[var(--accent-color)] hover:text-[var(--accent-hover)] transition-colors disabled:opacity-40"

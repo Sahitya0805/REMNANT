@@ -1,8 +1,8 @@
 import type {
   AddressOption, Basket, BasketLine, Bill, CartItem, CartResult, PaymentChoice, PaymentRef, PaymentResult,
-  PlaceResult, RelivePlan, ReliveServer, ToolCallRecord, WantedItem, WantedMeal,
+  PlaceResult, RelivePlan, ReliveServer, ToolCallRecord, TrackResult, WantedItem, WantedMeal,
 } from '../../src/types/relive.js';
-import { likeness, sameName, toFoodLine, toInstamartLine } from './match.js';
+import { likeness, sameName, toFoodLine, toInstamartLine, withoutMeat } from './match.js';
 import { SwiggyAuthError, SwiggyToolError, withServer, type ToolCall } from './mcp.js';
 
 /** Swiggy's limit on food orders placed through Builders Club apps. */
@@ -48,11 +48,16 @@ async function searchRows(call: ToolCall, tool: string, args: Data, key: string)
   }
 }
 
-async function findLines(call: ToolCall, addressId: string, storeId: string, items: WantedItem[]): Promise<BasketLine[]> {
+async function findLines(call: ToolCall, addressId: string, storeId: string, items: WantedItem[], vegOnly = false): Promise<BasketLine[]> {
   const lines: BasketLine[] = [];
   for (const item of items) {
-    const rows = await searchRows(call, 'search_menu', { addressId, query: item.name, restaurantIdOfAddedItem: storeId }, 'items');
-    const line = toFoodLine(item, rows.filter(row => row.restaurant_id === undefined || String(row.restaurant_id) === storeId));
+    const rows = await searchRows(call, 'search_menu', {
+      addressId,
+      query: vegOnly ? withoutMeat(item.name) : item.name,
+      restaurantIdOfAddedItem: storeId,
+      ...(vegOnly ? { vegFilter: 1 } : {}),
+    }, 'items');
+    const line = toFoodLine(item, rows.filter(row => row.restaurant_id === undefined || String(row.restaurant_id) === storeId), vegOnly);
     if (line) lines.push(line);
   }
   return mergeLines(lines);
@@ -96,7 +101,7 @@ async function planFood(call: ToolCall, addressId: string, meal: WantedMeal, isL
   };
 
   if (home && isOpen(home)) {
-    const lines = await findLines(call, addressId, String(home.id), meal.items);
+    const lines = await findLines(call, addressId, String(home.id), meal.items, meal.vegOnly);
     if (lines.length) {
       const basket: Basket = { server: 'food', store: String(home.name), storeId: String(home.id), detail: describe(home), isOriginalStore: true, lines };
       return { original, basket };
@@ -110,11 +115,12 @@ async function planFood(call: ToolCall, addressId: string, meal: WantedMeal, isL
 async function findElsewhere(call: ToolCall, addressId: string, meal: WantedMeal, skipId: string, isLate: () => boolean): Promise<Basket | undefined> {
   const main = meal.items[0];
   if (!main) return undefined;
-  const dishes = await searchRows(call, 'search_menu', { addressId, query: main.name }, 'items');
+  const mainName = meal.vegOnly ? withoutMeat(main.name) : main.name;
+  const dishes = await searchRows(call, 'search_menu', { addressId, query: mainName, ...(meal.vegOnly ? { vegFilter: 1 } : {}) }, 'items');
   const candidates = new Map<string, string>();
   for (const dish of dishes) {
     const id = text(dish.restaurant_id);
-    if (id && id !== skipId && dish.restaurant_name && likeness(main.name, String(dish.name)) > 0) candidates.set(id, String(dish.restaurant_name));
+    if (id && id !== skipId && dish.restaurant_name && likeness(mainName, String(dish.name)) > 0) candidates.set(id, String(dish.restaurant_name));
   }
 
   let best: Basket | undefined;
@@ -123,7 +129,7 @@ async function findElsewhere(call: ToolCall, addressId: string, meal: WantedMeal
     const matches = await searchRows(call, 'search_restaurants', { addressId, query: name }, 'restaurants');
     const restaurant = matches.find(match => String(match.id) === id);
     if (!restaurant || !isOpen(restaurant)) continue;
-    const lines = await findLines(call, addressId, id, meal.items);
+    const lines = await findLines(call, addressId, id, meal.items, meal.vegOnly);
     if (lines.length > (best?.lines.length ?? 0)) {
       best = { server: 'food', store: name, storeId: id, detail: describe(restaurant), isOriginalStore: false, lines };
     }
@@ -132,10 +138,10 @@ async function findElsewhere(call: ToolCall, addressId: string, meal: WantedMeal
   return best;
 }
 
-async function planInstamart(call: ToolCall, addressId: string, items: WantedItem[], isOriginalStore: boolean): Promise<Basket | undefined> {
+async function planInstamart(call: ToolCall, addressId: string, items: WantedItem[], isOriginalStore: boolean, vegOnly = false): Promise<Basket | undefined> {
   const lines: BasketLine[] = [];
   for (const item of items) {
-    const line = toInstamartLine(item, await searchRows(call, 'search_products', { addressId, query: item.name }, 'products'));
+    const line = toInstamartLine(item, await searchRows(call, 'search_products', { addressId, query: vegOnly ? withoutMeat(item.name) : item.name }, 'products'), vegOnly);
     if (line) lines.push(line);
   }
   return lines.length ? { server: 'im', store: 'Instamart', isOriginalStore, lines: mergeLines(lines) } : undefined;
@@ -161,7 +167,7 @@ export async function planRelive(token: string, addressId: string, meal: WantedM
 
   if (stillMissing().length && !isLate()) {
     try {
-      const groceries = await withServer('im', token, call => planInstamart(call, addressId, stillMissing().slice(0, MAX_ITEMS), meal.category === 'Instamart'), calls);
+      const groceries = await withServer('im', token, call => planInstamart(call, addressId, stillMissing().slice(0, MAX_ITEMS), meal.category === 'Instamart', meal.vegOnly), calls);
       if (groceries) baskets.push(groceries);
     } catch (error) {
       // Instamart is only a backup for a food order, so its failure shouldn't hide the food.
@@ -248,15 +254,18 @@ async function billAndPayments(call: ToolCall, addressId: string, basket: Basket
   return { bill, payments: toPayments(await call('get_payment_options', basket.server === 'food' ? { addressId } : {})) };
 }
 
-/** Fills the user's Swiggy cart. Stops and asks first if something else is already in it. */
-export function fillCart(token: string, addressId: string, basket: Basket, replace: boolean): Promise<CartResult> {
+/**
+ * Fills the user's Swiggy cart. Stops and asks first if something else is already in it.
+ * What this screen put there earlier (`filled`) can be changed without asking.
+ */
+export function fillCart(token: string, addressId: string, basket: Basket, replace: boolean, filled: CartItem[] = []): Promise<CartResult> {
   const wanted = basket.lines.map(line => line.cart);
   return withServer(basket.server, token, async (call): Promise<CartResult> => {
     if (!replace) {
       try {
         const current = await readCart(call, basket.server, addressId, { ...basket, store: '' });
         const items = cartItemsIn(current);
-        if (items.length && !holds(current, wanted)) {
+        if (items.length && !holds(current, wanted) && !holds(current, filled)) {
           return { state: 'cart_in_use', store: text(current.restaurant?.name), items: items.map(item => String(item.name ?? item.itemName)) };
         }
       } catch (error) {
@@ -396,5 +405,22 @@ export function checkPayment(token: string, ref: PaymentRef, finish: boolean): P
     if (payment.isTerminalSuccess) return confirm();
     if (payment.isTerminalFailure) return { state: 'failed' };
     return finish ? confirm() : { state: 'waiting' };
+  });
+}
+
+/** Follows a food order. Instamart tracking needs coordinates that Swiggy doesn't give apps, so it isn't offered. */
+export function trackOrder(token: string, orderId: string): Promise<TrackResult> {
+  return withServer('food', token, async call => {
+    const { orders = [] } = await call('track_food_order', { orderId });
+    const order = (orders as Data[]).find(other => String(other.orderId) === orderId);
+    if (!order) return { isFinished: true };
+    const percent = Number.parseFloat(String(order.progressPercentage ?? ''));
+    return {
+      title: text(order.title),
+      detail: text(order.subtitle),
+      eta: text(order.etaText),
+      percent: Number.isFinite(percent) ? Math.min(Math.max(percent, 0), 100) : undefined,
+      isFinished: /deliver(ed|y complete)|cancel/i.test(String(order.orderStatus ?? '')) && !/not|un|yet to/i.test(String(order.orderStatus ?? '')),
+    };
   });
 }

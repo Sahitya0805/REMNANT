@@ -8,6 +8,11 @@ const singular = (word: string) => (word.length > 3 && word.endsWith('s') && !wo
 const words = (name: string) =>
   (name.toLowerCase().match(/[\p{L}\p{N}.]+/gu) ?? []).filter(word => !FILLER.has(word) && !SIZE.test(word)).map(singular);
 
+const hasMeat = (name: string) => words(name).some(word => NON_VEG.has(word));
+
+/** "Chicken Biryani" becomes "Biryani", to look for its veg version. */
+export const withoutMeat = (name: string) => name.split(/\s+/).filter(word => !hasMeat(word)).join(' ') || name;
+
 /** How well a live item stands in for a past one: 1 when every word is there, 0 when it shouldn't be offered. */
 export function likeness(wanted: string, found: string): number {
   const wantedWords = [...new Set(words(wanted))];
@@ -41,7 +46,9 @@ interface Picked {
 interface Pick { group_id: string; variation_id: string }
 
 /** Picks last time's size and extras where they still exist, and Swiggy's defaults where a choice is required. */
-export function pickOptions(item: Record<string, any>, past?: PastChoice): Picked | null {
+export function pickOptions(item: Record<string, any>, past?: PastChoice, vegOnly = false): Picked | null {
+  const allowed = (choice: Record<string, any>) =>
+    isInStock(choice.inStock) && !(vegOnly && (hasMeat(String(choice.name ?? '')) || (choice.isVeg !== undefined && !Number(choice.isVeg))));
   const isV2 = Boolean(item.variantsV2?.length);
   const groups = new Map<string, Record<string, any>[]>();
   if (isV2) {
@@ -60,7 +67,7 @@ export function pickOptions(item: Record<string, any>, past?: PastChoice): Picke
   for (const [groupId, variations] of groups) {
     const usable = variations.filter(variation => {
       const pair = variation.dependsOn && chosen.get(String(variation.dependsOn.groupId));
-      return isInStock(variation.inStock) && (!pair || String(pair.id) === String(variation.dependsOn.variationId));
+      return allowed(variation) && (!pair || String(pair.id) === String(variation.dependsOn.variationId));
     });
     const before = past?.variants?.find(variant => variant.groupId === groupId);
     const previous = before && usable.find(variation => String(variation.id) === before.id);
@@ -80,7 +87,7 @@ export function pickOptions(item: Record<string, any>, past?: PastChoice): Picke
   let addonPrice = 0;
   let addonsFound = 0;
   for (const group of item.addons ?? []) {
-    const choices = (group.choices ?? []).filter((choice: any) => isInStock(choice.inStock)) as Record<string, any>[];
+    const choices = (group.choices ?? []).filter(allowed) as Record<string, any>[];
     const most = Number(group.maxAddons) > 0 ? Number(group.maxAddons) : Infinity;
     const wanted = (past?.addons ?? []).filter(addon => addon.groupId === String(group.groupId)).map(addon => addon.id);
     const picks = choices.filter(choice => wanted.includes(String(choice.id))).slice(0, most);
@@ -119,11 +126,12 @@ export function pickOptions(item: Record<string, any>, past?: PastChoice): Picke
 }
 
 /** Turns search_menu rows into a basket line, or null if nothing in stock is close enough. */
-export function toFoodLine(wanted: WantedItem, rows: Record<string, any>[]): BasketLine | null {
-  const available = rows.filter(row => row.menu_item_id !== undefined && isInStock(row.inStock));
+export function toFoodLine(wanted: WantedItem, rows: Record<string, any>[], vegOnly = false): BasketLine | null {
+  // Veg only means marked veg by the restaurant, not just missing a mark.
+  const available = rows.filter(row => row.menu_item_id !== undefined && isInStock(row.inStock) && (!vegOnly || Number(row.isVeg) > 0));
   const exact = available.find(row => String(row.menu_item_id) === wanted.choice?.itemId);
-  const item = exact ?? closest(wanted.name, available, row => String(row.name));
-  const picked = item && pickOptions(item, wanted.choice);
+  const item = exact ?? closest(vegOnly ? withoutMeat(wanted.name) : wanted.name, available, row => String(row.name));
+  const picked = item && pickOptions(item, wanted.choice, vegOnly);
   if (!item || !picked) return null;
   return {
     wanted: wanted.name,
@@ -137,14 +145,18 @@ export function toFoodLine(wanted: WantedItem, rows: Record<string, any>[]): Bas
   };
 }
 
+const vegMark = (classifier: unknown) =>
+  /non/i.test(String(classifier ?? '')) ? false : /^veg/i.test(String(classifier ?? '')) ? true : undefined;
+
 /** Turns search_products results into a basket line, or null if nothing in stock is close enough. */
-export function toInstamartLine(wanted: WantedItem, products: Record<string, any>[]): BasketLine | null {
+export function toInstamartLine(wanted: WantedItem, products: Record<string, any>[], vegOnly = false): BasketLine | null {
   const variations = products.flatMap(product =>
     (product.variations ?? [])
-      .filter((variation: any) => variation.spinId && variation.skuId && isInStock(variation.isInStockAndAvailable))
+      .filter((variation: any) => variation.spinId && variation.skuId && isInStock(variation.isInStockAndAvailable)
+        && !(vegOnly && vegMark(variation.vegClassifier) === false))
       .map((variation: any) => ({ ...variation, name: String(variation.displayName || product.displayName) }))
   ) as Record<string, any>[];
-  const best = closest(wanted.name, variations, variation => variation.name);
+  const best = closest(vegOnly ? withoutMeat(wanted.name) : wanted.name, variations, variation => variation.name);
   if (!best) return null;
   const size = wanted.name.toLowerCase().replace(/\s+(?=(g|gm|kg|ml|l)\b)/g, '').match(/\d+(\.\d+)?(g|gm|kg|ml|l)\b/)?.[0];
   const sameSize = size && variations.find(variation =>
@@ -156,6 +168,8 @@ export function toInstamartLine(wanted: WantedItem, products: Record<string, any
     wanted: wanted.name,
     name: item.name,
     quantity,
+    maxQuantity: Number(item.maxQuantity) || undefined,
+    isVeg: vegMark(item.vegClassifier),
     price: Number(item.price?.offerPrice) || Number(item.price?.mrp) || undefined,
     options: item.quantityDescription ? [String(item.quantityDescription)] : [],
     same: sameName(wanted.name, item.name) && quantity === wanted.quantity,

@@ -61,58 +61,58 @@ export const SwiggySyncModal: React.FC<SwiggySyncModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#050505]/80 backdrop-blur-md animate-fade-in font-mono">
-      <div className="glass-panel-remnant rounded-3xl max-w-lg w-full p-6 border border-white/10 space-y-6 relative bg-[#0D0D0D] shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md animate-fade-in">
+      <div className="glass-panel-remnant rounded-3xl max-w-lg w-full p-6 border border-[var(--border-color)] space-y-6 relative bg-[var(--bg-card)] shadow-2xl">
         
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 p-2 rounded-xl bg-white/5 hover:bg-white/10 text-[#8E8E8E] hover:text-white transition-all"
+          className="absolute top-4 right-4 p-2 rounded-xl bg-[var(--bg-primary)] hover:bg-[var(--border-color)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all"
         >
           <X className="w-5 h-5" />
         </button>
 
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#FF6A00]/20 border border-[#FF6A00]/40 flex items-center justify-center text-[#FF6A00]">
+          <div className="w-10 h-10 rounded-xl bg-[var(--accent-color)]/10 border border-[var(--accent-color)]/40 flex items-center justify-center text-[var(--accent-color)]">
             <ShoppingBag className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="font-extrabold text-xl text-white uppercase font-mono">IMPORT REMNANTS</h3>
-            <p className="text-xs text-[#8E8E8E]">Bring in your Swiggy Food and Instamart orders.</p>
+            <h3 className="font-extrabold text-xl text-[var(--text-primary)]">Bring in your orders</h3>
+            <p className="text-xs text-[var(--text-secondary)]">From Swiggy, or typed in yourself.</p>
           </div>
         </div>
 
-        <div className="flex bg-[#050505] p-1 rounded-xl border border-white/10 text-xs font-semibold">
+        <div className="flex bg-[var(--bg-primary)] p-1 rounded-xl border border-[var(--border-color)] text-xs font-semibold">
           <button
             onClick={() => setActiveMode('sync')}
             className={`flex-1 py-2 rounded-lg transition-all ${
-              activeMode === 'sync' ? 'bg-[#FF6A00] text-black font-extrabold shadow-sm' : 'text-[#8E8E8E] hover:text-white'
+              activeMode === 'sync' ? 'bg-[var(--accent-color)] text-white font-extrabold shadow-sm' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
-            FROM SWIGGY
+            From Swiggy
           </button>
           <button
             onClick={() => setActiveMode('manual')}
             className={`flex-1 py-2 rounded-lg transition-all ${
-              activeMode === 'manual' ? 'bg-[#FF6A00] text-black font-extrabold shadow-sm' : 'text-[#8E8E8E] hover:text-white'
+              activeMode === 'manual' ? 'bg-[var(--accent-color)] text-white font-extrabold shadow-sm' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
-            ✍️ CUSTOM REMNANT
+            Type one in
           </button>
         </div>
 
         {activeMode === 'sync' ? (
           <div className="space-y-4 text-center py-4">
-            <p className="text-sm text-[#8E8E8E]">
+            <p className="text-sm text-[var(--text-secondary)]">
               {isLive
                 ? 'Loads your 15 latest Food orders and the last 15 days of Instamart. Swiggy has no Dineout history to load.'
                 : 'Log in on Swiggy to replace the sample orders with your own.'}
             </p>
-            {syncFailed && <p role="alert" className="text-sm text-red-400">Swiggy didn't respond. Please try again.</p>}
+            {syncFailed && <p role="alert" className="text-sm text-red-600">Swiggy didn't respond. Please try again.</p>}
             {isLive ? (
               <button
                 onClick={handleSync}
                 disabled={isSyncing}
-                className="w-full py-3.5 bg-[#FF6A00] hover:bg-[#FF8A00] text-black font-extrabold text-sm rounded-xl flex items-center justify-center gap-2 transition-all disabled:opacity-50"
+                className="w-full py-3.5 bg-[var(--accent-color)] hover:bg-[var(--accent-hover)] text-white font-extrabold text-sm rounded-xl flex items-center justify-center gap-2 transition-all disabled:opacity-50"
               >
                 <ShoppingBag className="w-4 h-4" />
                 <span>{isSyncing ? 'Refreshing…' : 'Refresh my Swiggy orders'}</span>
@@ -120,7 +120,7 @@ export const SwiggySyncModal: React.FC<SwiggySyncModalProps> = ({
             ) : (
               <a
                 href="/api/auth/login"
-                className="w-full py-3.5 bg-[#FF6A00] hover:bg-[#FF8A00] text-black font-extrabold text-sm rounded-xl flex items-center justify-center gap-2 transition-all"
+                className="w-full py-3.5 bg-[var(--accent-color)] hover:bg-[var(--accent-hover)] text-white font-extrabold text-sm rounded-xl flex items-center justify-center gap-2 transition-all"
               >
                 <ShoppingBag className="w-4 h-4" />
                 <span>Log in with Swiggy</span>
@@ -130,35 +130,35 @@ export const SwiggySyncModal: React.FC<SwiggySyncModalProps> = ({
         ) : (
           <form onSubmit={handleManualSubmit} className="space-y-3 text-xs">
             <div>
-              <label className="block text-slate-300 font-semibold mb-1">REMNANT TITLE</label>
+              <label className="block text-[var(--text-secondary)] font-semibold mb-1">Title</label>
               <input
                 type="text"
                 required
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="e.g. Cold Coffee during late night exam prep"
-                className="w-full bg-[#050505] border border-white/10 rounded-xl px-3 py-2 text-white outline-none focus:border-[#FF6A00]"
+                className="w-full bg-[var(--bg-primary)] border border-[var(--border-color)] rounded-xl px-3 py-2 text-[var(--text-primary)] outline-none focus:border-[var(--accent-color)]"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-slate-300 font-semibold mb-1">STORE / RESTAURANT</label>
+                <label className="block text-[var(--text-secondary)] font-semibold mb-1">Restaurant or store</label>
                 <input
                   type="text"
                   required
                   value={store}
                   onChange={(e) => setStore(e.target.value)}
                   placeholder="Blue Tokai"
-                  className="w-full bg-[#050505] border border-white/10 rounded-xl px-3 py-2 text-white outline-none focus:border-[#FF6A00]"
+                  className="w-full bg-[var(--bg-primary)] border border-[var(--border-color)] rounded-xl px-3 py-2 text-[var(--text-primary)] outline-none focus:border-[var(--accent-color)]"
                 />
               </div>
               <div>
-                <label className="block text-slate-300 font-semibold mb-1">CATEGORY</label>
+                <label className="block text-[var(--text-secondary)] font-semibold mb-1">Type</label>
                 <select
                   value={category}
                   onChange={(e) => setCategory(e.target.value as OrderCategory)}
-                  className="w-full bg-[#050505] border border-white/10 rounded-xl px-3 py-2 text-white outline-none focus:border-[#FF6A00]"
+                  className="w-full bg-[var(--bg-primary)] border border-[var(--border-color)] rounded-xl px-3 py-2 text-[var(--text-primary)] outline-none focus:border-[var(--accent-color)]"
                 >
                   <option value="Food">Food</option>
                   <option value="Instamart">Instamart Grocery</option>
@@ -169,69 +169,69 @@ export const SwiggySyncModal: React.FC<SwiggySyncModalProps> = ({
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-slate-300 font-semibold mb-1">ITEM NAME</label>
+                <label className="block text-[var(--text-secondary)] font-semibold mb-1">Item</label>
                 <input
                   type="text"
                   required
                   value={itemName}
                   onChange={(e) => setItemName(e.target.value)}
                   placeholder="Vietnamese Cold Brew"
-                  className="w-full bg-[#050505] border border-white/10 rounded-xl px-3 py-2 text-white outline-none focus:border-[#FF6A00]"
+                  className="w-full bg-[var(--bg-primary)] border border-[var(--border-color)] rounded-xl px-3 py-2 text-[var(--text-primary)] outline-none focus:border-[var(--accent-color)]"
                 />
               </div>
               <div>
-                <label className="block text-slate-300 font-semibold mb-1">TOTAL (₹)</label>
+                <label className="block text-[var(--text-secondary)] font-semibold mb-1">Total (₹)</label>
                 <input
                   type="number"
                   required
                   min="0"
                   value={itemPrice}
                   onChange={(e) => setItemPrice(e.target.value)}
-                  className="w-full bg-[#050505] border border-white/10 rounded-xl px-3 py-2 text-white outline-none focus:border-[#FF6A00]"
+                  className="w-full bg-[var(--bg-primary)] border border-[var(--border-color)] rounded-xl px-3 py-2 text-[var(--text-primary)] outline-none focus:border-[var(--accent-color)]"
                 />
               </div>
             </div>
 
             <div>
-              <label htmlFor="remnant-date" className="block text-slate-300 font-semibold mb-1">DATE</label>
+              <label htmlFor="remnant-date" className="block text-[var(--text-secondary)] font-semibold mb-1">Date</label>
               <input
                 id="remnant-date"
                 type="date"
                 required
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="w-full bg-[#050505] border border-white/10 rounded-xl px-3 py-2 text-white outline-none focus:border-[#FF6A00] [color-scheme:dark]"
+                className="w-full bg-[var(--bg-primary)] border border-[var(--border-color)] rounded-xl px-3 py-2 text-[var(--text-primary)] outline-none focus:border-[var(--accent-color)] "
               />
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-slate-300 font-semibold mb-1">MOOD (OPTIONAL)</label>
+                <label className="block text-[var(--text-secondary)] font-semibold mb-1">Mood (optional)</label>
                 <input
                   type="text"
                   value={userMood}
                   onChange={(e) => setUserMood(e.target.value)}
                   placeholder="Exhausted & Focused"
-                  className="w-full bg-[#050505] border border-white/10 rounded-xl px-3 py-2 text-white outline-none focus:border-[#FF6A00]"
+                  className="w-full bg-[var(--bg-primary)] border border-[var(--border-color)] rounded-xl px-3 py-2 text-[var(--text-primary)] outline-none focus:border-[var(--accent-color)]"
                 />
               </div>
               <div>
-                <label className="block text-slate-300 font-semibold mb-1">WEATHER (OPTIONAL)</label>
+                <label className="block text-[var(--text-secondary)] font-semibold mb-1">Weather (optional)</label>
                 <input
                   type="text"
                   value={userWeather}
                   onChange={(e) => setUserWeather(e.target.value)}
                   placeholder="Rainy ⛈️ / Late Night 🌙"
-                  className="w-full bg-[#050505] border border-white/10 rounded-xl px-3 py-2 text-white outline-none focus:border-[#FF6A00]"
+                  className="w-full bg-[var(--bg-primary)] border border-[var(--border-color)] rounded-xl px-3 py-2 text-[var(--text-primary)] outline-none focus:border-[var(--accent-color)]"
                 />
               </div>
             </div>
 
             <button
               type="submit"
-              className="w-full py-3 bg-[#FF6A00] hover:bg-[#FF8A00] text-black font-extrabold text-xs rounded-xl shadow-[0_0_15px_rgba(255,106,0,0.4)] transition-all mt-2"
+              className="w-full py-3 bg-[var(--accent-color)] hover:bg-[var(--accent-hover)] text-white font-extrabold text-xs rounded-xl transition-all mt-2"
             >
-              INGEST REMNANT
+              Add this memory
             </button>
           </form>
         )}

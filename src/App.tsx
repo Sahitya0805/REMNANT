@@ -1,16 +1,17 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import type { OrderMemory } from './types/memory';
+import type { Remix } from './types/relive';
 import { StorageUtils } from './utils/storage';
+import { clearReliveLink, takeReliveLink } from './utils/occasions';
 import { SavedOrders } from './utils/savedOrders';
 import { INITIAL_ORDER_MEMORIES } from './data/initialOrders';
 import { fetchSwiggyMemories, logoutOfSwiggy } from './ai/dataAdapter';
 import { SwiggyLoginGate } from './components/SwiggyLoginGate';
 import { Header } from './components/Header';
 import type { ActiveTab } from './components/Header';
-import { VisionOnboarding } from './components/VisionOnboarding';
 import { FirstMemoryView } from './components/FirstMemoryView';
 import { ManifestoView } from './components/ManifestoView';
-import { Living3DGalaxy } from './components/Living3DGalaxy';
+import { ArchiveView } from './components/ArchiveView';
 import { AgentCopilotView } from './components/AgentCopilotView';
 import { MemoryReplayTheater } from './components/MemoryReplayTheater';
 import { ReliveView } from './components/ReliveView';
@@ -18,10 +19,6 @@ import { HorizontalTimeRiver } from './components/HorizontalTimeRiver';
 import { ProfileView } from './components/ProfileView';
 import { SwiggySyncModal } from './components/SwiggySyncModal';
 import { CinematicWrappedMovie } from './components/CinematicWrappedMovie';
-import { CustomParticleCursor } from './components/CustomParticleCursor';
-import { FloatingBackground } from './components/FloatingBackground';
-import { MemoryThreadCursor } from './components/MemoryThreadCursor';
-import { CinematicFoldTransition } from './components/CinematicFoldTransition';
 
 type Session = 'loading' | 'signed_out' | 'live' | 'sample';
 
@@ -47,18 +44,16 @@ export function App() {
   const [skippedFirst, setSkippedFirst] = useState(false);
   const [initialCopilotQuery, setInitialCopilotQuery] = useState('');
   const [heroSearchQuery, setHeroSearchQuery] = useState('');
-  const [themeMode, setThemeMode] = useState<'parchment' | 'noir'>('noir');
+  const [themeMode, setThemeMode] = useState<'light' | 'dark'>('light');
   
-  const [showOnboarding, setShowOnboarding] = useState(false);
   const [isSyncModalOpen, setIsSyncModalOpen] = useState(false);
   const [isWrappedMovieOpen, setIsWrappedMovieOpen] = useState(false);
   const [replayTheaterMemory, setReplayTheaterMemory] = useState<OrderMemory | null>(null);
   const [reliveMemory, setReliveMemory] = useState<OrderMemory | null>(null);
+  const [remix, setRemix] = useState<Remix>({});
+  const [reliveLink, setReliveLink] = useState<string | null>(takeReliveLink);
   const hasNewOrder = useRef(false);
   
-  // Cinematic Fold Transition state
-  const [isFoldTransitionActive, setIsFoldTransitionActive] = useState(false);
-  const [targetTab, setTargetTab] = useState<ActiveTab | null>(null);
 
   const isSample = session === 'sample';
   const keptOrders = isSample ? sampleNotes : savedOrders;
@@ -108,12 +103,13 @@ export function App() {
 
   // Toggle Theme mode class on document.body
   useEffect(() => {
-    if (themeMode === 'parchment') {
-      document.body.classList.add('theme-parchment');
-    } else {
-      document.body.classList.remove('theme-parchment');
-    }
+    document.body.classList.toggle('theme-dark', themeMode === 'dark');
   }, [themeMode]);
+
+  // Each screen starts at its top.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [activeTab, skippedFirst]);
 
   const handleLogout = () => {
     if (session === 'live') void logoutOfSwiggy();
@@ -179,24 +175,16 @@ export function App() {
 
   const handleAskAgent = (query: string) => {
     setInitialCopilotQuery(query);
-    triggerFoldTransition('recall');
-  };
-
-  const triggerFoldTransition = (tab: ActiveTab) => {
-    setTargetTab(tab);
-    setIsFoldTransitionActive(true);
-  };
-
-  const handleFoldTransitionComplete = () => {
-    setIsFoldTransitionActive(false);
-    if (targetTab) {
-      setActiveTab(targetTab);
-      setTargetTab(null);
-    }
+    setActiveTab('recall');
   };
 
   const handleAddMemory = (newMemory: OrderMemory) => {
     setCustomMemories(StorageUtils.addCustomMemory(newMemory));
+  };
+
+  const openRelive = (memory: OrderMemory, changes: Remix = {}) => {
+    setRemix(changes);
+    setReliveMemory(memory);
   };
 
   /** Marks a kept memory as ordered again. */
@@ -218,7 +206,7 @@ export function App() {
   };
 
   const handleToggleTheme = () => {
-    setThemeMode(prev => (prev === 'noir' ? 'parchment' : 'noir'));
+    setThemeMode(prev => (prev === 'light' ? 'dark' : 'light'));
   };
 
   if (session === 'loading' || session === 'signed_out') {
@@ -233,42 +221,26 @@ export function App() {
   }
 
   const isLive = session === 'live';
+  const linkedMemory = isLive && reliveLink ? memories.find(memory => memory.id === reliveLink) : undefined;
+  const closeReliveLink = () => {
+    clearReliveLink();
+    setReliveLink(null);
+  };
   const showFirstMemory = activeTab === 'archive' && !skippedFirst && keptIds.size === 0 && memories.length > 0;
 
   return (
-    <div className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] flex flex-col font-sans relative selection:bg-[var(--accent-color)] selection:text-white transition-colors duration-400">
+    <div className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] flex flex-col font-sans">
       
-      {/* 3D Clean Ambient Particle Background & Signature Memory Thread */}
-      <FloatingBackground />
-      <MemoryThreadCursor />
-      <CustomParticleCursor />
-
-      {/* Cinematic Fold Screen Transition */}
-      <CinematicFoldTransition
-        isActive={isFoldTransitionActive}
-        onComplete={handleFoldTransitionComplete}
-      />
-
-      {showOnboarding && (
-        <VisionOnboarding onComplete={() => setShowOnboarding(false)} />
-      )}
-
       <Header
         activeTab={activeTab}
         setActiveTab={(tab) => {
-          if (tab === 'archive' || tab === 'recall') {
-            triggerFoldTransition(tab);
-          } else {
-            setActiveTab(tab);
-          }
+          setInitialCopilotQuery('');
+          setActiveTab(tab);
         }}
         onOpenSyncModal={() => setIsSyncModalOpen(true)}
-        onOpenWrappedMovie={() => setIsWrappedMovieOpen(true)}
-        onOpenOnboarding={() => setShowOnboarding(true)}
-        memoryCount={memories.length}
         isLive={isLive}
         onLogout={handleLogout}
-        themeMode={themeMode}
+        isDark={themeMode === 'dark'}
         onToggleTheme={handleToggleTheme}
       />
 
@@ -282,6 +254,20 @@ export function App() {
         </p>
       )}
 
+      {isLive && reliveLink && !reliveMemory && (
+        <div role="status" className="px-4 py-4 flex flex-wrap items-center justify-center gap-3 bg-[var(--accent-color)] text-white text-center">
+          {linkedMemory ? (
+            <>
+              <span>Your reminder: {linkedMemory.festivalOrEvent ?? linkedMemory.title}</span>
+              <button onClick={() => { openRelive(linkedMemory); closeReliveLink(); }} className="px-4 py-2 rounded-lg bg-white text-[#8F1D53] font-bold">Have it again</button>
+            </>
+          ) : (
+            <span>The memory in your reminder isn't saved in this browser. Open the link where you saved it.</span>
+          )}
+          <button onClick={closeReliveLink} className="px-3 py-2 underline">Dismiss</button>
+        </div>
+      )}
+
       <main className="flex-1 pb-16 relative z-10">
         {activeTab === 'manifesto' && (
           <ManifestoView
@@ -289,7 +275,7 @@ export function App() {
               if (heroSearchQuery) {
                 handleAskAgent(heroSearchQuery);
               } else {
-                triggerFoldTransition('archive');
+                setActiveTab('archive');
               }
             }}
             searchQuery={heroSearchQuery}
@@ -308,19 +294,21 @@ export function App() {
         )}
 
         {activeTab === 'archive' && !showFirstMemory && (
-          <Living3DGalaxy
+          <ArchiveView
             memories={memories}
             keptIds={keptIds}
+            isSample={isSample}
             onSelectMemory={(mem) => setReplayTheaterMemory(mem)}
-            onRelive={setReliveMemory}
-            onAskAgent={handleAskAgent}
+            onRelive={openRelive}
+            onAsk={handleAskAgent}
           />
         )}
 
         {activeTab === 'recall' && (
           <AgentCopilotView
             memories={memories}
-            onRelive={setReliveMemory}
+            onRelive={openRelive}
+            key={initialCopilotQuery}
             initialQuery={initialCopilotQuery}
           />
         )}
@@ -329,7 +317,7 @@ export function App() {
           <HorizontalTimeRiver
             memories={memories}
             onSelectMemory={(mem) => setReplayTheaterMemory(mem)}
-            onRelive={setReliveMemory}
+            onRelive={openRelive}
           />
         )}
 
@@ -340,7 +328,7 @@ export function App() {
             onForgetAll={handleForgetAll}
             memories={memories}
             onSelectMemory={(mem) => setReplayTheaterMemory(mem)}
-            onRelive={setReliveMemory}
+            onRelive={openRelive}
           />
         )}
       </main>
@@ -357,7 +345,7 @@ export function App() {
         }}
         onForget={handleForget}
         onClose={() => setReplayTheaterMemory(null)}
-        onRelive={setReliveMemory}
+        onRelive={openRelive}
       />
 
       <SwiggySyncModal
@@ -378,22 +366,16 @@ export function App() {
         <ReliveView
           key={reliveMemory.id}
           memory={reliveMemory}
+          firstRemix={remix}
           isSample={isSample}
           onOrdered={handleOrdered}
           onClose={closeRelive}
         />
       )}
 
-      <footer className="border-t border-[var(--border-color)] py-8 text-center text-xs font-mono-meta text-[var(--text-secondary)] bg-[var(--bg-primary)] transition-colors duration-400 relative z-10">
-        <div className="max-w-7xl mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <div className="flex items-center gap-2 cursor-pointer" onClick={() => setActiveTab('manifesto')}>
-            <span className="w-2.5 h-2.5 rounded-full bg-[var(--accent-color)]" />
-            <span className="font-extrabold text-[var(--text-primary)] tracking-widest font-logo">REMNANT</span>
-          </div>
-          <div>
-            The memories behind every order.
-          </div>
-        </div>
+      <footer className="border-t border-[var(--border-color)] py-8 px-6 text-center text-sm text-[var(--text-secondary)]">
+        <button className="font-logo text-lg text-[var(--text-primary)]" onClick={() => setActiveTab('manifesto')}>Remnant</button>
+        <p>The memories behind every order.</p>
       </footer>
 
     </div>

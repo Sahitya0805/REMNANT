@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import type { OrderMemory } from '../types/memory';
-import { NOT_RECORDED } from '../ai/semanticSearch';
 import { TimelineGenerator } from '../ai/timelineGenerator';
-import { RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
+import { MemoryPrint } from './MemoryPrint';
+import { ZoomIn, ZoomOut } from 'lucide-react';
 
 interface HorizontalTimeRiverProps {
   memories: OrderMemory[];
@@ -24,11 +24,11 @@ export const HorizontalTimeRiver: React.FC<HorizontalTimeRiverProps> = ({
       {/* Header */}
       <div className="flex items-center justify-between border-b border-[var(--border-color)] pb-4">
         <div>
-          <h2 className="text-2xl font-extrabold text-[var(--text-primary)] uppercase tracking-wide">
+          <h2 className="text-2xl font-extrabold text-[var(--text-primary)]">
             Rewind
           </h2>
           <p className="text-xs font-mono-meta text-[var(--text-secondary)] mt-1">
-            Printed Book Timeline
+            Your orders, month by month
           </p>
         </div>
 
@@ -71,41 +71,7 @@ export const HorizontalTimeRiver: React.FC<HorizontalTimeRiverProps> = ({
 
               {/* Memory Cards */}
               <div className="space-y-6">
-                {group.memories.map((mem) => (
-                  <div
-                    key={mem.id}
-                    onClick={() => onSelectMemory(mem)}
-                    className="editorial-card p-6 space-y-3 cursor-pointer"
-                  >
-                    <div className="flex items-center justify-between text-xs font-mono-meta text-[var(--text-secondary)]">
-                      <span className="font-bold text-[var(--text-primary)] text-sm font-sans">{mem.restaurantOrStore}</span>
-                      <span className="text-[var(--accent-color)] font-bold">₹{mem.totalAmount}</span>
-                    </div>
-
-                    <div className="text-xs font-mono-meta text-[var(--accent-color)] space-y-0.5">
-                      <p>{mem.date.toUpperCase()}</p>
-                      <p>{[mem.time, mem.weather].filter(part => part && part !== NOT_RECORDED).join(' • ')}</p>
-                    </div>
-
-                    <p className="text-sm text-[var(--text-secondary)] italic line-clamp-3 leading-relaxed">
-                      "{mem.notes || mem.storyNarrative}"
-                    </p>
-
-                    <div className="flex items-center justify-between pt-3 border-t border-[var(--border-color)]">
-                      <span className="text-xs font-mono-meta text-[var(--text-secondary)]">{mem.category}</span>
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onRelive(mem);
-                        }}
-                        className="px-3 py-1 bg-[var(--accent-color)] hover:bg-[var(--accent-hover)] text-white font-medium text-xs rounded-xl flex items-center gap-1 transition-all"
-                      >
-                        <RotateCcw className="w-3 h-3" />
-                        <span>Relive</span>
-                      </button>
-                    </div>
-                  </div>
-                ))}
+                {group.memories.map(mem => <MemoryPrint key={mem.id} memory={mem} onOpen={onSelectMemory} onRelive={onRelive} />)}
               </div>
 
             </div>

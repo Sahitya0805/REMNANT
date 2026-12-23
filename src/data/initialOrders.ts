@@ -70,6 +70,7 @@ export const INITIAL_ORDER_MEMORIES: OrderMemory[] = [
     budgetTier: 'Premium',
     nutritionInfo: { calories: 2400, protein: '20g', isHealthy: false },
     rating: 5,
+    photo: '/sample/birthday-cake.svg',
     notes: 'Mom loved the silkiness of the chocolate truffle.',
     storyNarrative: 'Family milestone moment. You ordered a Belgian Truffle cake for Mom\'s 50th birthday dinner.',
     vectorTags: ['cake', 'smoor', 'chocolate', 'mom birthday', 'family', 'celebration', 'dessert', 'jayanagar'],

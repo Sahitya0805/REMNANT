@@ -12,12 +12,18 @@ export const NOT_RECORDED = 'Not recorded';
 const STOP_WORDS = new Set(
   ('a about after all an and any are at before by did do during eat ate find food for from get got had have i in is it last me my of on or ' +
   'order ordered orders our remember show some swiggy that the then there these this those time to was we were what when where which while who with you your ' +
-  'again bring can could let like make more once please recreate relive reorder repeat same send us want would')
+  'again bring can could let like make more once please recreate relive reorder repeat same send us want would ' +
+  'bhejo dobara ka ke ki ko mangao mangvao mangwao phir se wala wale wali')
     .split(' ')
 );
 
+/** Different words for the same person or day, so "mummy ka janamdin" finds "Mom's birthday". */
+const SAME_MEANING: Record<string, string> = {
+  mummy: 'mom', mum: 'mom', maa: 'mom', mother: 'mom', papa: 'dad', father: 'dad', janamdin: 'birthday', bday: 'birthday',
+};
+
 const toWords = (text: string) =>
-  text.toLowerCase().replace(/['’]s\b/g, '').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  text.toLowerCase().replace(/['’]s\b/g, '').split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(word => SAME_MEANING[word] ?? word);
 
 /** Whole words, or a shared start for words of 4+ letters ("rain" finds "rainy", "dosas" finds "dosa"). */
 const sameWord = (a: string, b: string) =>
@@ -60,9 +66,9 @@ function wordsOf(memory: OrderMemory): string[] {
   ].join(' '));
 }
 
-/** The words of a query worth matching. Empty when it only has filler words. */
+/** The words of a query worth matching, without filler words and quantities such as the 2 in "2 dosas". */
 export const searchWords = (query: string) =>
-  [...new Set(toWords(query).filter(word => !STOP_WORDS.has(word)))];
+  [...new Set(toWords(query).filter(word => !STOP_WORDS.has(word) && !/^\d$/.test(word)))];
 
 export class SemanticSearchEngine {
   /** Returns only orders that contain at least one of the query's words, best match first. */

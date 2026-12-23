@@ -1,6 +1,6 @@
 import type { Basket, PaymentChoice, PaymentRef, WantedMeal } from '../src/types/relive.js';
 import { json } from './_lib/oauth.js';
-import { checkPayment, fillCart, listAddresses, MAX_ITEMS, placeOrder, planRelive } from './_lib/relive.js';
+import { checkPayment, fillCart, listAddresses, MAX_ITEMS, placeOrder, planRelive, trackOrder } from './_lib/relive.js';
 import { respondWithToken } from './_lib/session.js';
 
 export const maxDuration = 90;
@@ -34,13 +34,14 @@ function workFor(body: Body): ((token: string) => Promise<unknown>) | null {
   if (step === 'payment') {
     return isPaymentRef(body.ref) ? token => checkPayment(token, body.ref, body.finish === true) : null;
   }
+  if (step === 'track') return isText(body.orderId) ? token => trackOrder(token, body.orderId) : null;
   if (!isText(addressId)) return null;
   if (step === 'plan') {
     const { meal } = body;
     return isMeal(meal) ? token => planRelive(token, addressId, meal) : null;
   }
   if (!isBasket(basket)) return null;
-  if (step === 'cart') return token => fillCart(token, addressId, basket, body.replace === true);
+  if (step === 'cart') return token => fillCart(token, addressId, basket, body.replace === true, isBasket(body.filled) ? body.filled.lines.map(line => line.cart) : []);
   if (step === 'place') {
     const { payment, toPay } = body;
     return isPayment(payment) && typeof toPay === 'number'

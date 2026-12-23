@@ -5,6 +5,7 @@ const PAYMENTS: PaymentChoice[] = [
   { id: 'practice-upi', label: 'Google Pay', kind: 'upi' },
   { id: 'Cash', label: 'Pay on delivery', kind: 'cash' },
 ];
+const MEAT = /chicken|mutton|egg|fish|prawn|pork|chashu|pepperoni|lamb|beef/i;
 const FOOD_LIMIT = 1000;
 
 const pause = (ms: number) => new Promise<void>(resolve => { setTimeout(resolve, ms); });
@@ -35,20 +36,24 @@ function toBill(basket: Basket): Bill {
 export const practiceRelive: ReliveSteps = {
   addresses: async () => ({ addresses: [{ id: 'practice', label: 'Home', line: 'A made-up address for practice' }] }),
 
-  async plan(_addressId, memory) {
+  async plan(_addressId, memory, { times = 1, vegOnly }) {
     await pause(1400);
     const isFood = memory.category === 'Food';
     const toLine = (item: (typeof memory.items)[number], index: number): BasketLine => ({
       wanted: item.name,
       name: item.name,
-      quantity: item.quantity,
+      quantity: item.quantity * times,
       price: item.price,
       options: [],
       same: true,
-      cart: { spinId: `practice-${index}`, skuId: `practice-${index}`, quantity: item.quantity },
+      cart: { spinId: `practice-${index}`, skuId: `practice-${index}`, quantity: item.quantity * times },
     });
-    const lines = memory.items.map(toLine);
+    // The samples don't say which dishes are veg, so practice can only leave out the ones named after meat.
+    const items = vegOnly ? memory.items.filter(item => !MEAT.test(item.name)) : memory.items;
+    const lines = items.map(toLine);
     const soldOut = isFood && lines.length > 1 ? lines.pop() : undefined;
+    const missing = memory.items.filter(item => !items.includes(item)).map(item => item.name);
+    if (!lines.length) return { original: { store: memory.restaurantOrStore, state: 'open' }, baskets: [], missing, calls: [] };
     const baskets: Basket[] = [{
       server: isFood ? 'food' : 'im',
       store: isFood ? memory.restaurantOrStore : 'Instamart',
@@ -56,7 +61,7 @@ export const practiceRelive: ReliveSteps = {
       lines,
     }];
     if (soldOut) baskets.push({ server: 'im', store: 'Instamart', isOriginalStore: false, lines: [{ ...soldOut, same: false }] });
-    return { original: { store: memory.restaurantOrStore, state: 'open' }, baskets, missing: [], calls: [] };
+    return { original: { store: memory.restaurantOrStore, state: 'open' }, baskets, missing, calls: [] };
   },
 
   async cart(_addressId, basket) {
@@ -71,4 +76,5 @@ export const practiceRelive: ReliveSteps = {
   },
 
   payment: async () => ({ state: 'placed' }),
+  track: async () => ({ isFinished: true }),
 };

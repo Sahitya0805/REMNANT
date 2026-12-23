@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
+import { Minus, Plus } from 'lucide-react';
 import type { AddressOption, Basket, Bill, PaymentChoice, PaymentRef, PlaceResult } from '../types/relive';
 import { SignedOutError, type ReliveSteps } from '../ai/relive';
+import { OrderTracker } from './OrderTracker';
 import { PoweredBy } from './PoweredBy';
 
 type Stage =
@@ -15,31 +17,56 @@ type Stage =
 
 interface ReliveBasketProps {
   basket: Basket;
+  startAt: number[];
+  /** What is left of the budget the person asked for, if they gave one. */
+  budget?: number;
+  vegOnly: boolean;
   address: AddressOption;
   steps: ReliveSteps;
   isPractice: boolean;
   /** Another basket is being ordered. Swiggy carts are handled one at a time. */
   isWaiting: boolean;
   onBusy: (busy: boolean) => void;
-  onPlaced: () => void;
+  onPlaced: (paid: number) => void;
   onSignedOut: () => void;
 }
 
 const PRIMARY = 'w-full py-3.5 px-4 bg-[var(--accent-color)] hover:bg-[var(--accent-hover)] text-white font-bold text-base rounded-xl disabled:opacity-50';
 const SECONDARY = 'w-full py-3 px-4 border border-[var(--border-color)] text-[var(--text-primary)] text-sm rounded-xl hover:border-[var(--accent-color)]';
 
+/** Stays at the bottom of the screen while this order is being read. */
+const BOTTOM_BAR = 'sticky bottom-0 -mx-4 sm:-mx-8 px-4 sm:px-8 py-3 space-y-2 bg-[var(--bg-card)] border-t border-[var(--border-color)]';
+
+/** The square mark that Indian food labels use. */
+const VegMark: React.FC<{ isVeg?: boolean }> = ({ isVeg }) => {
+  if (isVeg === undefined) return null;
+  const colour = isVeg ? '#1E8E3E' : '#B3261E';
+  return (
+    <span role="img" aria-label={isVeg ? 'Veg' : 'Non-veg'} className="mt-1 w-4 h-4 shrink-0 border-2 rounded-sm bg-white flex items-center justify-center" style={{ borderColor: colour }}>
+      <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: colour }} />
+    </span>
+  );
+};
+
 const pause = (ms: number) => new Promise<void>(resolve => { setTimeout(resolve, ms); });
 
 /** One order: its items, its bill, and the only button that places it. */
-export const ReliveBasket: React.FC<ReliveBasketProps> = ({ basket, address, steps, isPractice, isWaiting, onBusy, onPlaced, onSignedOut }) => {
+export const ReliveBasket: React.FC<ReliveBasketProps> = ({ basket, startAt, budget, vegOnly, address, steps, isPractice, isWaiting, onBusy, onPlaced, onSignedOut }) => {
   const [stage, setStage] = useState<Stage>({ at: 'review' });
-  const [skipped, setSkipped] = useState<ReadonlySet<number>>(new Set());
+  const [quantities, setQuantities] = useState(startAt);
+  // What the order being placed costs, so it can be taken off the budget.
+  const [toPay, setToPay] = useState(0);
+  // What this screen last put in the Swiggy cart.
+  const [filled, setFilled] = useState<Basket>();
   const [paymentId, setPaymentId] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
   const [stopWaiting, setStopWaiting] = useState(false);
 
   const service = basket.server === 'food' ? 'Swiggy' : 'Instamart';
-  const chosen: Basket = { ...basket, lines: basket.lines.filter((_, index) => !skipped.has(index)) };
+  const chosen: Basket = { ...basket, lines: basket.lines.flatMap((line, index) => {
+      const quantity = quantities[index];
+      return quantity > 0 ? [{ ...line, quantity, cart: { ...line.cart, quantity } }] : [];
+    }) };
 
   const stopWith = (error: unknown, message: string) => {
     onBusy(false);
@@ -54,8 +81,9 @@ export const ReliveBasket: React.FC<ReliveBasketProps> = ({ basket, address, ste
     setPaymentId('');
     setStage({ at: 'working', message: `Checking the price with ${service}…` });
     try {
-      const result = await steps.cart(address.id, chosen, replace);
+      const result = await steps.cart(address.id, chosen, replace, filled);
       if (result.state === 'ready') {
+        setFilled(chosen);
         setStage({ at: 'bill', bill: result.bill, payments: result.payments });
       } else if (result.state === 'cart_in_use') {
         setStage({ at: 'cart_in_use', store: result.store, items: result.items });
@@ -71,7 +99,7 @@ export const ReliveBasket: React.FC<ReliveBasketProps> = ({ basket, address, ste
     switch (result.state) {
       case 'placed':
         onBusy(false);
-        onPlaced();
+        onPlaced(toPay);
         setStage({ at: 'placed', orderId: result.orderId, eta: result.eta });
         break;
       case 'pay':
@@ -95,6 +123,7 @@ export const ReliveBasket: React.FC<ReliveBasketProps> = ({ basket, address, ste
   const place = async (bill: Bill, payments: PaymentChoice[], again: boolean) => {
     const payment = payments.find(choice => choice.id === paymentId);
     if (!payment) return;
+    setToPay(bill.toPay);
     setStage({ at: 'working', message: isPractice ? 'Practising the order…' : `Placing your order with ${service}…` });
     try {
       const result = await steps.place({ addressId: address.id, basket: chosen, payment, toPay: bill.toPay, again });
@@ -142,14 +171,11 @@ export const ReliveBasket: React.FC<ReliveBasketProps> = ({ basket, address, ste
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [paying, stopWaiting]);
 
-  const toggle = (index: number) => setSkipped(current => {
-    const next = new Set(current);
-    if (!next.delete(index)) next.add(index);
-    return next;
-  });
+  const setQuantity = (index: number, quantity: number) =>
+    setQuantities(current => current.map((value, position) => (position === index ? quantity : value)));
 
   return (
-    <section aria-label={`Order from ${basket.store}`} className="receipt p-5 sm:p-6 space-y-5">
+    <section aria-label={`Order from ${basket.store}`} className="border-t border-[var(--border-color)] pt-5 space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h3 className="text-xl font-extrabold">{basket.store}</h3>
@@ -165,33 +191,38 @@ export const ReliveBasket: React.FC<ReliveBasketProps> = ({ basket, address, ste
 
       {stage.at === 'review' && (
         <>
-          <ul className="divide-y divide-dashed divide-[var(--border-color)] border-y border-dashed border-[var(--border-color)]">
-            {basket.lines.map((line, index) => (
-              <li key={index}>
-                <label className="flex items-start gap-3 py-3 cursor-pointer">
-                  <input type="checkbox" checked={!skipped.has(index)} onChange={() => toggle(index)} className="mt-1 w-4 h-4 accent-[var(--accent-color)]" />
-                  <span className="flex-1 min-w-0">
-                    <span className="block font-medium">{line.quantity} × {line.name}</span>
-                    <span className="block text-sm text-[var(--text-secondary)]">
-                      {[line.isVeg === undefined ? '' : line.isVeg ? 'Veg' : 'Non-veg', ...line.options].filter(Boolean).join(', ')}
-                    </span>
-                    {!line.same && line.name !== line.wanted && (
-                      <span className="block text-sm text-[var(--accent-color)]">Instead of {line.wanted}</span>
-                    )}
+          <ul className="divide-y divide-[var(--border-color)]">
+            {basket.lines.map((line, index) => {
+              const quantity = quantities[index];
+              return (
+                <li key={index} className={`flex items-start gap-3 py-4 ${quantity === 0 ? 'text-[var(--text-secondary)]' : ''}`}>
+                  <VegMark isVeg={line.isVeg} />
+                  <div className="flex-1 min-w-0">
+                    <p className="font-semibold">{line.name}</p>
+                    {line.price !== undefined && <p className="font-mono-meta">₹{line.price * Math.max(quantity, 1)}</p>}
+                    {line.options.length > 0 && <p className="text-sm text-[var(--text-secondary)]">{line.options.join(', ')}</p>}
+                    {vegOnly && line.isVeg === undefined && <p className="text-sm text-[var(--accent-color)]">{isPractice ? 'Sample orders have no veg mark' : `${service} shows no veg mark for this one`}</p>}
+                    {!line.same && line.name !== line.wanted && <p className="text-sm text-[var(--accent-color)]">Instead of {line.wanted}</p>}
                     {!line.same && line.name === line.wanted && basket.isOriginalStore && (
-                      <span className="block text-sm text-[var(--accent-color)]">Size, extras or quantity may differ from last time</span>
+                      <p className="text-sm text-[var(--accent-color)]">Size, extras or quantity may differ from last time</p>
                     )}
-                  </span>
-                  {line.price !== undefined && <span className="font-mono-meta text-sm">₹{line.price * line.quantity}</span>}
-                </label>
-              </li>
-            ))}
+                  </div>
+                  <div className="flex items-center rounded-lg border border-[var(--accent-color)] text-[var(--accent-color)] font-bold">
+                    <button onClick={() => setQuantity(index, quantity - 1)} disabled={quantity === 0} aria-label={`One less ${line.name}`} className="p-2.5 disabled:opacity-30"><Minus className="w-4 h-4" /></button>
+                    <output aria-label={`Quantity of ${line.name}`} className="w-6 text-center font-mono-meta">{quantity}</output>
+                    <button onClick={() => setQuantity(index, quantity + 1)} disabled={quantity >= (line.maxQuantity ?? 20)} aria-label={`One more ${line.name}`} className="p-2.5 disabled:opacity-30"><Plus className="w-4 h-4" /></button>
+                  </div>
+                </li>
+              );
+            })}
           </ul>
           {problem && <p role="alert" className="text-sm text-red-500">{problem}</p>}
+          <div className={BOTTOM_BAR}>
           <button onClick={() => void makeBill(false)} disabled={isWaiting || chosen.lines.length === 0} className={PRIMARY}>See the bill</button>
           <p className="text-sm text-[var(--text-secondary)] text-center">
             {isWaiting ? 'Finish the other order first.' : isPractice ? 'This is practice, so no cart is used.' : `This fills your ${service} cart. It doesn't place an order.`}
           </p>
+          </div>
         </>
       )}
 
@@ -229,6 +260,9 @@ export const ReliveBasket: React.FC<ReliveBasketProps> = ({ basket, address, ste
               <dt>To pay</dt><dd>₹{stage.bill.toPay}</dd>
             </div>
           </dl>
+          {budget !== undefined && stage.bill.toPay > budget && (
+            <p role="alert" className="font-semibold text-[var(--accent-color)]">With delivery and taxes, this is ₹{Math.ceil(stage.bill.toPay - budget)} over your budget.</p>
+          )}
           <p className="text-sm"><span className="text-[var(--text-secondary)]">Delivering to </span>{address.label}, {address.line}</p>
 
           {stage.bill.overLimit ? (
@@ -248,9 +282,11 @@ export const ReliveBasket: React.FC<ReliveBasketProps> = ({ basket, address, ste
                   </label>
                 ))}
               </fieldset>
-              <button onClick={() => void place(stage.bill, stage.payments, false)} disabled={!paymentId} className={PRIMARY}>
-                {isPractice ? `Practise placing the order, ₹${stage.bill.toPay}` : `Place this order, ₹${stage.bill.toPay}`}
-              </button>
+              <div className={BOTTOM_BAR}>
+                <button onClick={() => void place(stage.bill, stage.payments, false)} disabled={!paymentId} className={PRIMARY}>
+                  {isPractice ? `Practise placing the order, ₹${stage.bill.toPay}` : `Place this order, ₹${stage.bill.toPay}`}
+                </button>
+              </div>
             </>
           )}
           <button onClick={() => { onBusy(false); setStage({ at: 'review' }); }} className={SECONDARY}>Go back</button>
@@ -282,8 +318,9 @@ export const ReliveBasket: React.FC<ReliveBasketProps> = ({ basket, address, ste
           <p className="text-sm text-[var(--text-secondary)]">
             {isPractice
               ? 'No real order was placed.'
-              : [stage.eta && `Estimated delivery: ${stage.eta}.`, stage.orderId && `Order ${stage.orderId}.`, 'Track it in the Swiggy app.'].filter(Boolean).join(' ')}
+              : [stage.eta && `Estimated delivery: ${stage.eta}.`, stage.orderId && `Order ${stage.orderId}.`, 'You can also follow it in the Swiggy app.'].filter(Boolean).join(' ')}
           </p>
+          {!isPractice && basket.server === 'food' && stage.orderId && <OrderTracker orderId={stage.orderId} track={steps.track} />}
         </div>
       )}
 

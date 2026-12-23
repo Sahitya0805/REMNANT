@@ -28,12 +28,12 @@ export const SwiggyBuildersClubModal: React.FC<SwiggyBuildersClubModalProps> = (
 
         {/* Header Header */}
         <div className="space-y-3">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-[var(--accent-color)]/30 bg-[var(--accent-color)]/10 text-xs font-mono-meta text-[var(--accent-color)] font-bold uppercase tracking-widest">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-[var(--accent-color)]/30 bg-[var(--accent-color)]/10 text-xs font-mono-meta text-[var(--accent-color)] font-bold">
             <Sparkles className="w-3.5 h-3.5" />
             <span>BUILT FOR SWIGGY BUILDERS CLUB '26</span>
           </div>
 
-          <h2 className="text-4xl md:text-5xl font-extrabold tracking-tight font-logo uppercase">
+          <h2 className="text-4xl md:text-5xl font-extrabold tracking-tight font-logo">
             R E M N A N T
           </h2>
 
@@ -47,7 +47,7 @@ export const SwiggyBuildersClubModal: React.FC<SwiggyBuildersClubModalProps> = (
           
           {/* Problem & Vision */}
           <div className="space-y-4 p-6 rounded-2xl bg-[var(--bg-primary)] border border-[var(--border-color)]">
-            <div className="flex items-center gap-2 text-xs font-mono-meta text-[var(--accent-color)] font-bold uppercase">
+            <div className="flex items-center gap-2 text-xs font-mono-meta text-[var(--accent-color)] font-bold">
               <Zap className="w-4 h-4" />
               <span>Problem & Paradigm Shift</span>
             </div>
@@ -61,7 +61,7 @@ export const SwiggyBuildersClubModal: React.FC<SwiggyBuildersClubModalProps> = (
 
           {/* Swiggy MCP Architecture */}
           <div className="space-y-4 p-6 rounded-2xl bg-[var(--bg-primary)] border border-[var(--border-color)]">
-            <div className="flex items-center gap-2 text-xs font-mono-meta text-[var(--accent-color)] font-bold uppercase">
+            <div className="flex items-center gap-2 text-xs font-mono-meta text-[var(--accent-color)] font-bold">
               <Database className="w-4 h-4" />
               <span>Swiggy MCP Integration Strategy</span>
             </div>
@@ -79,7 +79,7 @@ export const SwiggyBuildersClubModal: React.FC<SwiggyBuildersClubModalProps> = (
 
         {/* 3 Technical Innovation Pillars */}
         <div className="space-y-4 pt-2">
-          <div className="text-xs font-mono-meta text-[var(--text-secondary)] uppercase tracking-wider font-bold">
+          <div className="text-xs font-mono-meta text-[var(--text-secondary)] font-bold">
             WHAT IT DOES
           </div>
 

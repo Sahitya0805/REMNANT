@@ -9,7 +9,7 @@ export const IntegrationOverview: React.FC = () => {
       
       {/* Section Header */}
       <div className="space-y-3 text-center max-w-2xl mx-auto">
-        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-[var(--border-color)] bg-[var(--bg-surface)] text-xs font-mono-meta text-[var(--accent-color)] font-bold uppercase tracking-widest">
+        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-[var(--border-color)] bg-[var(--bg-surface)] text-xs font-mono-meta text-[var(--accent-color)] font-bold">
           ● HOW IT WORKS
         </div>
         
