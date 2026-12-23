@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import type { OrderMemory } from '../types/memory';
+import { longDate, monthYear } from '../utils/dates';
 import { MemoryNoteForm } from './MemoryNoteForm';
 
 interface FirstMemoryViewProps {
@@ -18,7 +19,7 @@ export const FirstMemoryView: React.FC<FirstMemoryViewProps> = ({ orders, isSamp
       <section className="max-w-xl mx-auto px-5 py-10 space-y-6">
         <div className="space-y-1">
           <h2 className="text-3xl font-extrabold text-[var(--text-primary)]">What made it special?</h2>
-          <p className="text-base text-[var(--text-secondary)]">{chosen.title}, {chosen.restaurantOrStore}, {chosen.date}</p>
+          <p className="text-base text-[var(--text-secondary)]">{chosen.title}, {chosen.restaurantOrStore}, {longDate(chosen.date)}</p>
         </div>
         <MemoryNoteForm memory={chosen} isSample={isSample} onSave={onSave} onCancel={() => setChosen(null)} />
       </section>
@@ -41,15 +42,15 @@ export const FirstMemoryView: React.FC<FirstMemoryViewProps> = ({ orders, isSamp
             >
               <span className="min-w-0">
                 <span className="block font-bold text-[var(--text-primary)] truncate">{order.title}</span>
-                <span className="block text-sm text-[var(--text-secondary)] truncate">{order.restaurantOrStore}</span>
+                <span className="block text-base text-[var(--text-secondary)] truncate">{order.restaurantOrStore}</span>
               </span>
-              <span className="text-sm text-[var(--text-secondary)] whitespace-nowrap">{order.date}</span>
+              <span className="text-base text-[var(--text-secondary)] whitespace-nowrap">{monthYear(order.date)}</span>
             </button>
           </li>
         ))}
       </ul>
 
-      <button onClick={onSkip} className="w-full py-3 text-sm text-[var(--text-secondary)] underline">
+      <button onClick={onSkip} className="w-full py-3 text-base text-[var(--text-secondary)] underline">
         Skip and see all my orders
       </button>
     </section>

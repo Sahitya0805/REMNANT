@@ -23,7 +23,7 @@ export const ArchitectureFlow: React.FC = () => {
           <h3 className="text-xl font-extrabold text-[var(--text-primary)] tracking-tight">
             How Your Orders Reach You
           </h3>
-          <p className="text-xs font-mono-meta text-[var(--text-secondary)] mt-0.5">
+          <p className="text-base font-mono-meta text-[var(--text-secondary)] mt-0.5">
             The path from Swiggy to this page
           </p>
         </div>
@@ -38,7 +38,7 @@ export const ArchitectureFlow: React.FC = () => {
               {/* Node Pill */}
               <motion.div
                 whileHover={{ scale: 1.08, y: -2 }}
-                className="px-5 py-3 rounded-2xl bg-[var(--bg-primary)] border border-[var(--border-color)] hover:border-[var(--accent-color)] hover:bg-[var(--bg-surface)] text-[var(--text-primary)] text-xs font-mono-meta font-extrabold tracking-wider transition-all duration-300 shadow-sm cursor-pointer"
+                className="px-5 py-3 rounded-2xl bg-[var(--bg-primary)] border border-[var(--border-color)] hover:border-[var(--accent-color)] hover:bg-[var(--bg-surface)] text-[var(--text-primary)] text-base font-mono-meta font-extrabold tracking-wider transition-all duration-300 shadow-sm cursor-pointer"
               >
                 {node}
               </motion.div>
@@ -47,7 +47,7 @@ export const ArchitectureFlow: React.FC = () => {
               {idx < nodes.length - 1 && (
                 <div className="flex items-center gap-1">
                   <div className="w-8 h-[2px] bg-gradient-to-r from-[var(--accent-color)] to-[var(--border-color)] animate-pulse" />
-                  <span className="text-[var(--accent-color)] text-[10px] font-mono-meta">►</span>
+                  <span className="text-[var(--accent-text)] text-base font-mono-meta">►</span>
                 </div>
               )}
 

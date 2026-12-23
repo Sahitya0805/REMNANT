@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import type { OrderMemory } from '../types/memory';
 import { NOT_RECORDED } from '../ai/semanticSearch';
-import { MemoryPicture } from './MemoryPrint';
+import { longDate } from '../utils/dates';
 import { downloadReminder } from '../utils/occasions';
 import { MemoryNoteForm } from './MemoryNoteForm';
 import { X, ShoppingBag } from 'lucide-react';
@@ -46,7 +46,7 @@ export const MemoryReplayTheater: React.FC<MemoryReplayTheaterProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/60 font-sans">
-      <div className="editorial-card max-w-3xl w-full max-h-full overflow-y-auto p-5 sm:p-8 space-y-8 relative border border-[var(--border-color)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-2xl">
+      <div className="sheet rounded-3xl max-w-3xl w-full max-h-full overflow-y-auto p-5 sm:p-8 space-y-8 relative shadow-2xl">
         
         {/* Close Button */}
         <button
@@ -59,16 +59,16 @@ export const MemoryReplayTheater: React.FC<MemoryReplayTheaterProps> = ({
 
         {/* Header Metadata */}
         <div className="space-y-2">
-          <div className="flex items-center gap-3 text-xs font-mono-meta text-[var(--accent-color)] font-bold">
-            <span>{memory.date.toUpperCase()}</span>
-            {memory.time && <span>• {memory.time}</span>}
+          <div className="flex items-center gap-3 text-base font-mono-meta text-[var(--accent-text)] font-bold">
+            <span>{longDate(memory.date)}</span>
+            {memory.time && <span>{memory.time}</span>}
           </div>
 
           <h2 className="text-3xl font-extrabold tracking-tight font-sans text-[var(--text-primary)]">
             {memory.title}
           </h2>
 
-          <p className="text-sm font-mono-meta text-[var(--text-secondary)] font-medium">
+          <p className="text-base font-mono-meta text-[var(--text-secondary)] font-medium">
             {[memory.restaurantOrStore, memory.location].filter(part => part !== NOT_RECORDED).join(', ')}
           </p>
         </div>
@@ -81,9 +81,9 @@ export const MemoryReplayTheater: React.FC<MemoryReplayTheaterProps> = ({
             <p className="text-base text-[var(--text-primary)] leading-relaxed italic">
               "{memory.notes || memory.storyNarrative}"
             </p>
-            {memory.photo && <MemoryPicture memory={memory} className="h-56" showTitle={false} />}
+            {memory.photo && <img src={memory.photo} alt="Your photo of this memory" className="w-full h-56 object-cover rounded-2xl" />}
 
-            <div className="space-y-2 font-mono-meta text-xs text-[var(--text-secondary)] pt-2">
+            <div className="space-y-2 font-mono-meta text-base text-[var(--text-secondary)] pt-2">
               {details.map(([label, value]) => (
                 <div key={label} className="flex items-center gap-2">
                   <span className="w-2 h-2 rounded-full bg-[var(--accent-color)]" />
@@ -95,11 +95,11 @@ export const MemoryReplayTheater: React.FC<MemoryReplayTheaterProps> = ({
 
           {/* Right: Swiggy Receipt Box */}
           <div className="p-6 rounded-2xl bg-[var(--bg-primary)] border border-[var(--border-color)] space-y-4 font-mono-meta">
-            <div className="flex items-center justify-between text-xs text-[var(--accent-color)] font-bold">
+            <div className="flex items-center justify-between text-base text-[var(--accent-text)] font-bold">
               <span>The order</span>
             </div>
 
-            <div className="space-y-2 border-t border-b border-[var(--border-color)] py-3 text-xs text-[var(--text-primary)]">
+            <div className="space-y-2 border-t border-b border-[var(--border-color)] py-3 text-base text-[var(--text-primary)]">
               {memory.items.map((item, idx) => (
                 <div key={idx} className="flex items-center justify-between">
                   <span>{item.quantity}x {item.name}</span>
@@ -108,9 +108,9 @@ export const MemoryReplayTheater: React.FC<MemoryReplayTheaterProps> = ({
               ))}
             </div>
 
-            <div className="flex items-center justify-between text-sm font-bold text-[var(--text-primary)] pt-1">
+            <div className="flex items-center justify-between text-base font-bold text-[var(--text-primary)] pt-1">
               <span>Total</span>
-              <span className="text-[var(--accent-color)] text-base">₹{memory.totalAmount}</span>
+              <span className="text-[var(--accent-text)] text-base">₹{memory.totalAmount}</span>
             </div>
 
             <button
@@ -118,7 +118,7 @@ export const MemoryReplayTheater: React.FC<MemoryReplayTheaterProps> = ({
                 onRelive(memory);
                 onClose();
               }}
-              className="w-full py-3 bg-[var(--accent-color)] hover:bg-[var(--accent-hover)] text-white font-medium text-xs font-sans rounded-xl flex items-center justify-center gap-2 transition-all shadow-sm mt-2"
+              className="w-full py-3 bg-[var(--accent-color)] hover:bg-[var(--accent-hover)] text-[var(--on-accent)] font-medium text-base font-sans rounded-xl flex items-center justify-center gap-2 transition-all shadow-sm mt-2"
             >
               <ShoppingBag className="w-4 h-4" />
               <span>Have it again</span>
@@ -140,8 +140,8 @@ export const MemoryReplayTheater: React.FC<MemoryReplayTheaterProps> = ({
               onCancel={() => setIsEditing(false)}
             />
           ) : (
-            <div className="flex flex-wrap items-center gap-3 text-sm">
-              <button onClick={() => setIsEditing(true)} className="px-5 py-3 rounded-xl border border-[var(--accent-color)] text-[var(--accent-color)] font-bold">
+            <div className="flex flex-wrap items-center gap-3 text-base">
+              <button onClick={() => setIsEditing(true)} className="px-5 py-3 rounded-xl border border-[var(--accent-color)] text-[var(--accent-text)] font-bold">
                 {isKept ? 'Edit this memory' : 'Save this memory'}
               </button>
               {isKept && !isSample && memory.festivalOrEvent && memory.category !== 'Dineout' && (
@@ -161,7 +161,7 @@ export const MemoryReplayTheater: React.FC<MemoryReplayTheaterProps> = ({
                   <button onClick={() => setConfirmingDelete(false)} className="px-3 py-2.5 text-[var(--text-secondary)] underline">Keep it</button>
                 </>
               )}
-              {deleteFailed && <p role="alert" className="text-red-500">That couldn't be deleted. Please try again.</p>}
+              {deleteFailed && <p role="alert" className="text-[var(--problem)]">That couldn't be deleted. Please try again.</p>}
             </div>
           )}
         </div>

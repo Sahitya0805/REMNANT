@@ -9,7 +9,7 @@ export const IntegrationOverview: React.FC = () => {
       
       {/* Section Header */}
       <div className="space-y-3 text-center max-w-2xl mx-auto">
-        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-[var(--border-color)] bg-[var(--bg-surface)] text-xs font-mono-meta text-[var(--accent-color)] font-bold">
+        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-[var(--border-color)] bg-[var(--bg-surface)] text-base font-mono-meta text-[var(--accent-text)] font-bold">
           ● HOW IT WORKS
         </div>
         
@@ -17,7 +17,7 @@ export const IntegrationOverview: React.FC = () => {
           Integration Overview
         </h2>
 
-        <p className="text-sm md:text-base text-[var(--text-secondary)] leading-relaxed font-sans">
+        <p className="text-base md:text-base text-[var(--text-secondary)] leading-relaxed font-sans">
           How REMNANT reads your recent Swiggy orders, and what happens to them.
         </p>
       </div>

@@ -61,8 +61,8 @@ export const SwiggySyncModal: React.FC<SwiggySyncModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md animate-fade-in">
-      <div className="glass-panel-remnant rounded-3xl max-w-lg w-full p-6 border border-[var(--border-color)] space-y-6 relative bg-[var(--bg-card)] shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60">
+      <div className="sheet max-h-full overflow-y-auto rounded-3xl max-w-lg w-full p-6 border border-[var(--border-color)] space-y-6 relative bg-[var(--bg-card)] shadow-2xl">
         
         <button
           onClick={onClose}
@@ -72,20 +72,20 @@ export const SwiggySyncModal: React.FC<SwiggySyncModalProps> = ({
         </button>
 
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[var(--accent-color)]/10 border border-[var(--accent-color)]/40 flex items-center justify-center text-[var(--accent-color)]">
+          <div className="w-10 h-10 rounded-xl bg-[var(--accent-color)]/10 border border-[var(--accent-color)]/40 flex items-center justify-center text-[var(--accent-text)]">
             <ShoppingBag className="w-5 h-5" />
           </div>
           <div>
             <h3 className="font-extrabold text-xl text-[var(--text-primary)]">Bring in your orders</h3>
-            <p className="text-xs text-[var(--text-secondary)]">From Swiggy, or typed in yourself.</p>
+            <p className="text-base text-[var(--text-secondary)]">From Swiggy, or typed in yourself.</p>
           </div>
         </div>
 
-        <div className="flex bg-[var(--bg-primary)] p-1 rounded-xl border border-[var(--border-color)] text-xs font-semibold">
+        <div className="flex bg-[var(--bg-primary)] p-1 rounded-xl border border-[var(--border-color)] text-base font-semibold">
           <button
             onClick={() => setActiveMode('sync')}
             className={`flex-1 py-2 rounded-lg transition-all ${
-              activeMode === 'sync' ? 'bg-[var(--accent-color)] text-white font-extrabold shadow-sm' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              activeMode === 'sync' ? 'bg-[var(--accent-color)] text-[var(--on-accent)] font-extrabold shadow-sm' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
             From Swiggy
@@ -93,7 +93,7 @@ export const SwiggySyncModal: React.FC<SwiggySyncModalProps> = ({
           <button
             onClick={() => setActiveMode('manual')}
             className={`flex-1 py-2 rounded-lg transition-all ${
-              activeMode === 'manual' ? 'bg-[var(--accent-color)] text-white font-extrabold shadow-sm' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              activeMode === 'manual' ? 'bg-[var(--accent-color)] text-[var(--on-accent)] font-extrabold shadow-sm' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
             Type one in
@@ -102,17 +102,17 @@ export const SwiggySyncModal: React.FC<SwiggySyncModalProps> = ({
 
         {activeMode === 'sync' ? (
           <div className="space-y-4 text-center py-4">
-            <p className="text-sm text-[var(--text-secondary)]">
+            <p className="text-base text-[var(--text-secondary)]">
               {isLive
                 ? 'Loads your 15 latest Food orders and the last 15 days of Instamart. Swiggy has no Dineout history to load.'
                 : 'Log in on Swiggy to replace the sample orders with your own.'}
             </p>
-            {syncFailed && <p role="alert" className="text-sm text-red-600">Swiggy didn't respond. Please try again.</p>}
+            {syncFailed && <p role="alert" className="text-base text-[var(--problem)]">Swiggy didn't respond. Please try again.</p>}
             {isLive ? (
               <button
                 onClick={handleSync}
                 disabled={isSyncing}
-                className="w-full py-3.5 bg-[var(--accent-color)] hover:bg-[var(--accent-hover)] text-white font-extrabold text-sm rounded-xl flex items-center justify-center gap-2 transition-all disabled:opacity-50"
+                className="w-full py-3.5 bg-[var(--accent-color)] hover:bg-[var(--accent-hover)] text-[var(--on-accent)] font-extrabold text-base rounded-xl flex items-center justify-center gap-2 transition-all disabled:opacity-50"
               >
                 <ShoppingBag className="w-4 h-4" />
                 <span>{isSyncing ? 'Refreshing…' : 'Refresh my Swiggy orders'}</span>
@@ -120,7 +120,7 @@ export const SwiggySyncModal: React.FC<SwiggySyncModalProps> = ({
             ) : (
               <a
                 href="/api/auth/login"
-                className="w-full py-3.5 bg-[var(--accent-color)] hover:bg-[var(--accent-hover)] text-white font-extrabold text-sm rounded-xl flex items-center justify-center gap-2 transition-all"
+                className="w-full py-3.5 bg-[var(--accent-color)] hover:bg-[var(--accent-hover)] text-[var(--on-accent)] font-extrabold text-base rounded-xl flex items-center justify-center gap-2 transition-all"
               >
                 <ShoppingBag className="w-4 h-4" />
                 <span>Log in with Swiggy</span>
@@ -128,7 +128,7 @@ export const SwiggySyncModal: React.FC<SwiggySyncModalProps> = ({
             )}
           </div>
         ) : (
-          <form onSubmit={handleManualSubmit} className="space-y-3 text-xs">
+          <form onSubmit={handleManualSubmit} className="space-y-3 text-base">
             <div>
               <label className="block text-[var(--text-secondary)] font-semibold mb-1">Title</label>
               <input
@@ -229,7 +229,7 @@ export const SwiggySyncModal: React.FC<SwiggySyncModalProps> = ({
 
             <button
               type="submit"
-              className="w-full py-3 bg-[var(--accent-color)] hover:bg-[var(--accent-hover)] text-white font-extrabold text-xs rounded-xl transition-all mt-2"
+              className="w-full py-3 bg-[var(--accent-color)] hover:bg-[var(--accent-hover)] text-[var(--on-accent)] font-extrabold text-base rounded-xl transition-all mt-2"
             >
               Add this memory
             </button>

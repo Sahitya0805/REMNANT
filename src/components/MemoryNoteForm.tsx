@@ -13,7 +13,7 @@ interface MemoryNoteFormProps {
 }
 
 const FIELD = 'w-full bg-[var(--bg-primary)] border border-[var(--border-color)] rounded-xl px-3 py-2.5 text-base text-[var(--text-primary)] placeholder-[var(--text-secondary)] outline-none focus:border-[var(--accent-color)]';
-const LABEL = 'block text-sm font-medium text-[var(--text-primary)] mb-1';
+const LABEL = 'block text-base font-medium text-[var(--text-primary)] mb-1';
 
 export const MemoryNoteForm: React.FC<MemoryNoteFormProps> = ({ memory, isSample, onSave, onCancel }) => {
   const [occasion, setOccasion] = useState(memory.festivalOrEvent ?? '');
@@ -76,21 +76,21 @@ export const MemoryNoteForm: React.FC<MemoryNoteFormProps> = ({ memory, isSample
 
       <div className="flex items-center gap-4">
         {photo && <img src={photo} alt="Chosen for this memory" className="w-20 h-20 rounded-xl object-cover" />}
-        <label className="cursor-pointer text-sm px-4 py-2.5 rounded-xl border border-[var(--border-color)] text-[var(--text-primary)] hover:border-[var(--accent-color)] focus-within:border-[var(--accent-color)]">
+        <label className="cursor-pointer text-base px-4 py-2.5 rounded-xl border border-[var(--border-color)] text-[var(--text-primary)] hover:border-[var(--accent-color)] focus-within:border-[var(--accent-color)]">
           {photo ? 'Change photo' : 'Add a photo'}
           <input type="file" accept="image/*" onChange={handlePhoto} className="sr-only" />
         </label>
         {photo && (
-          <button type="button" onClick={() => setPhoto(undefined)} className="text-sm text-[var(--text-secondary)] underline">
+          <button type="button" onClick={() => setPhoto(undefined)} className="text-base text-[var(--text-secondary)] underline">
             Remove photo
           </button>
         )}
       </div>
 
-      {isSample && <p className="text-sm text-[var(--text-secondary)]">This is a sample order, so it disappears when you close the page.</p>}
+      {isSample && <p className="text-base text-[var(--text-secondary)]">This is a sample order, so it disappears when you close the page.</p>}
 
       {needsConsent && (
-        <label className="flex items-start gap-3 text-sm text-[var(--text-secondary)] leading-relaxed">
+        <label className="flex items-start gap-3 text-base text-[var(--text-secondary)] leading-relaxed">
           <input type="checkbox" required checked={agreed} onChange={e => setAgreed(e.target.checked)} className="mt-1 w-4 h-4 accent-[var(--accent-color)]" />
           <span>
             Keep the Swiggy orders I save, with my notes and photos, in this browser until I delete them.
@@ -99,13 +99,13 @@ export const MemoryNoteForm: React.FC<MemoryNoteFormProps> = ({ memory, isSample
         </label>
       )}
 
-      {problem && <p role="alert" className="text-sm text-red-500">{problem}</p>}
+      {problem && <p role="alert" className="text-base text-[var(--problem)]">{problem}</p>}
 
       <div className="flex gap-3">
-        <button type="submit" disabled={isSaving} className="flex-1 py-3 bg-[var(--accent-color)] hover:bg-[var(--accent-hover)] text-white font-bold text-sm rounded-xl disabled:opacity-50">
+        <button type="submit" disabled={isSaving} className="flex-1 py-3 bg-[var(--accent-color)] hover:bg-[var(--accent-hover)] text-[var(--on-accent)] font-bold text-base rounded-xl disabled:opacity-50">
           {isSaving ? 'Saving…' : 'Save memory'}
         </button>
-        <button type="button" onClick={onCancel} className="px-5 py-3 text-sm text-[var(--text-secondary)] border border-[var(--border-color)] rounded-xl">
+        <button type="button" onClick={onCancel} className="px-5 py-3 text-base text-[var(--text-secondary)] border border-[var(--border-color)] rounded-xl">
           Cancel
         </button>
       </div>

@@ -1,7 +1,7 @@
 import React from 'react';
 import type { OrderMemory } from '../types/memory';
 import { isLateNight, isMorning, orderDay } from '../ai/semanticSearch';
-import { MemoryPrint } from './MemoryPrint';
+import { MemoryCard } from './MemoryCard';
 import { User, ShoppingBag, ShieldCheck } from 'lucide-react';
 
 interface ProfileViewProps {
@@ -42,30 +42,30 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       {/* Identity Card */}
       <div className="editorial-card p-8 flex flex-col md:flex-row items-center justify-between gap-6">
         <div className="flex items-center gap-5">
-          <div className="w-16 h-16 rounded-2xl bg-[var(--accent-color)]/10 border border-[var(--accent-color)]/30 flex items-center justify-center text-[var(--accent-color)]">
+          <div className="w-16 h-16 rounded-2xl bg-[var(--accent-color)]/10 border border-[var(--accent-color)]/30 flex items-center justify-center text-[var(--accent-text)]">
             <User className="w-8 h-8" />
           </div>
           <div className="space-y-1">
             <div className="flex items-center gap-3">
               <h2 className="text-2xl font-extrabold text-[var(--text-primary)]">Your archive</h2>
               {isLive && (
-                <span className="text-xs font-mono-meta px-3 py-1 rounded-full bg-[var(--accent-color)]/10 text-[var(--accent-color)] border border-[var(--accent-color)]/30 flex items-center gap-1 font-bold">
+                <span className="text-base font-mono-meta px-3 py-1 rounded-full bg-[var(--accent-color)]/10 text-[var(--accent-text)] border border-[var(--accent-color)]/30 flex items-center gap-1 font-bold">
                   <ShieldCheck className="w-3.5 h-3.5" /> Connected
                 </span>
               )}
             </div>
-            <p className="text-xs font-mono-meta text-[var(--text-secondary)]">{isLive ? 'Connected to your Swiggy account' : 'Showing sample orders'}</p>
+            <p className="text-base font-mono-meta text-[var(--text-secondary)]">{isLive ? 'Connected to your Swiggy account' : 'Showing sample orders'}</p>
           </div>
         </div>
 
         <div className="flex items-center gap-4">
           <div className="p-4 bg-[var(--bg-primary)] border border-[var(--border-color)] rounded-2xl text-center min-w-[100px]">
-            <div className="text-xs font-mono-meta text-[var(--text-secondary)]">Memories</div>
-            <div className="text-2xl font-extrabold text-[var(--accent-color)]">{memories.length}</div>
+            <div className="text-base font-mono-meta text-[var(--text-secondary)]">Memories</div>
+            <div className="text-2xl font-extrabold text-[var(--accent-text)]">{memories.length}</div>
           </div>
           <div className="p-4 bg-[var(--bg-primary)] border border-[var(--border-color)] rounded-2xl text-center min-w-[100px]">
-            <div className="text-xs font-mono-meta text-[var(--text-secondary)]">Swiggy</div>
-            <div className={`text-xs font-mono-meta font-bold ${isLive ? 'text-emerald-600' : 'text-[var(--text-secondary)]'} flex items-center justify-center gap-1 mt-1`}>
+            <div className="text-base font-mono-meta text-[var(--text-secondary)]">Swiggy</div>
+            <div className={`text-base font-mono-meta font-bold ${isLive ? 'text-emerald-600' : 'text-[var(--text-secondary)]'} flex items-center justify-center gap-1 mt-1`}>
               <ShoppingBag className="w-3.5 h-3.5" /> {isLive ? 'Connected' : 'Sample'}
             </div>
           </div>
@@ -74,7 +74,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
       {/* Memory Collections */}
       <div className="space-y-4">
-        <div className="flex items-center justify-between text-xs font-mono-meta text-[var(--text-secondary)] border-b border-[var(--border-color)] pb-3">
+        <div className="flex items-center justify-between text-base font-mono-meta text-[var(--text-secondary)] border-b border-[var(--border-color)] pb-3">
           <h3 className="font-bold text-[var(--text-primary)] text-base font-sans">Collections</h3>
           <span>From your orders</span>
         </div>
@@ -88,12 +88,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 onClick={() => setActiveCluster(isSelected ? null : c.name)}
                 className={`p-5 rounded-2xl border text-center space-y-2 transition-all cursor-pointer ${
                   isSelected
-                    ? 'bg-[var(--accent-color)] text-white border-[var(--accent-color)] font-extrabold shadow-sm'
+                    ? 'bg-[var(--accent-color)] text-[var(--on-accent)] border-[var(--accent-color)] font-extrabold shadow-sm'
                     : 'bg-[var(--bg-card)] text-[var(--text-primary)] border-[var(--border-color)] hover:border-[var(--accent-color)]'
                 }`}
               >
                 <div className="text-2xl">{c.icon}</div>
-                <div className="text-xs font-bold font-mono-meta">{c.name}</div>
+                <div className="text-base font-bold font-mono-meta">{c.name}</div>
               </button>
             );
           })}
@@ -102,11 +102,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
       {/* Filtered Remnants Grid */}
       <div className="space-y-4">
-        <div className="flex items-center justify-between text-xs font-mono-meta text-[var(--text-secondary)] border-b border-[var(--border-color)] pb-3">
+        <div className="flex items-center justify-between text-base font-mono-meta text-[var(--text-secondary)] border-b border-[var(--border-color)] pb-3">
           <h4 className="font-bold text-[var(--text-primary)] text-base font-sans flex items-center gap-2">
             <span>All orders</span>
             {activeCollection && (
-              <span className="text-xs px-3 py-0.5 rounded-full bg-[var(--accent-color)]/10 text-[var(--accent-color)] border border-[var(--accent-color)]/30 font-bold">
+              <span className="text-base px-3 py-0.5 rounded-full bg-[var(--accent-color)]/10 text-[var(--accent-text)] border border-[var(--accent-color)]/30 font-bold">
                 {activeCollection.name}
               </span>
             )}
@@ -115,18 +115,18 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredMemories.map(mem => <MemoryPrint key={mem.id} memory={mem} onOpen={onSelectMemory} onRelive={onRelive} />)}
+          {filteredMemories.map(mem => <MemoryCard key={mem.id} memory={mem} onOpen={onSelectMemory} onRelive={onRelive} />)}
         </div>
       </div>
 
       <div className="editorial-card p-6 space-y-3">
         <h3 className="font-bold text-[var(--text-primary)] text-base">Your saved memories</h3>
-        <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
+        <p className="text-base text-[var(--text-secondary)] leading-relaxed">
           {keptCount} saved. They are kept only in this browser, so they don't appear on your other devices,
           and clearing the browser's data removes them. Deleting them here doesn't change your Swiggy account.
         </p>
         {deleteState === 'confirm' ? (
-          <div className="flex flex-wrap items-center gap-3 text-sm">
+          <div className="flex flex-wrap items-center gap-3 text-base">
             <span className="text-[var(--text-primary)]">Delete every saved memory, note and photo? This can't be undone.</span>
             <button
               onClick={async () => setDeleteState(await onForgetAll() ? 'done' : 'failed')}
@@ -140,13 +140,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           <button
             onClick={() => setDeleteState('confirm')}
             disabled={keptCount === 0}
-            className="px-4 py-2.5 rounded-xl border border-[var(--border-color)] text-sm text-[var(--text-primary)] disabled:opacity-50"
+            className="px-4 py-2.5 rounded-xl border border-[var(--border-color)] text-base text-[var(--text-primary)] disabled:opacity-50"
           >
             Delete all saved memories
           </button>
         )}
-        {deleteState === 'done' && <p role="status" className="text-sm text-[var(--text-secondary)]">All saved memories were deleted.</p>}
-        {deleteState === 'failed' && <p role="alert" className="text-sm text-red-500">They couldn't be deleted. Please try again.</p>}
+        {deleteState === 'done' && <p role="status" className="text-base text-[var(--text-secondary)]">All saved memories were deleted.</p>}
+        {deleteState === 'failed' && <p role="alert" className="text-base text-[var(--problem)]">They couldn't be deleted. Please try again.</p>}
       </div>
 
     </div>

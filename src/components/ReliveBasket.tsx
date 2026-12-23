@@ -31,11 +31,11 @@ interface ReliveBasketProps {
   onSignedOut: () => void;
 }
 
-const PRIMARY = 'w-full py-3.5 px-4 bg-[var(--accent-color)] hover:bg-[var(--accent-hover)] text-white font-bold text-base rounded-xl disabled:opacity-50';
-const SECONDARY = 'w-full py-3 px-4 border border-[var(--border-color)] text-[var(--text-primary)] text-sm rounded-xl hover:border-[var(--accent-color)]';
+const PRIMARY = 'w-full py-3.5 px-4 bg-[var(--accent-color)] hover:bg-[var(--accent-hover)] text-[var(--on-accent)] font-bold text-base rounded-xl disabled:opacity-50';
+const SECONDARY = 'w-full py-3 px-4 border border-[var(--border-color)] text-[var(--text-primary)] text-base rounded-xl hover:border-[var(--accent-color)]';
 
 /** Stays at the bottom of the screen while this order is being read. */
-const BOTTOM_BAR = 'sticky bottom-0 -mx-4 sm:-mx-8 px-4 sm:px-8 py-3 space-y-2 bg-[var(--bg-card)] border-t border-[var(--border-color)]';
+const BOTTOM_BAR = 'sticky bottom-0 -mx-5 md:-mx-8 px-5 md:px-8 py-3 space-y-2 bg-[var(--bg-card)] border-t border-[var(--border-color)]';
 
 /** The square mark that Indian food labels use. */
 const VegMark: React.FC<{ isVeg?: boolean }> = ({ isVeg }) => {
@@ -179,9 +179,9 @@ export const ReliveBasket: React.FC<ReliveBasketProps> = ({ basket, startAt, bud
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h3 className="text-xl font-extrabold">{basket.store}</h3>
-          {basket.detail && <p className="text-sm text-[var(--text-secondary)]">{basket.detail}</p>}
+          {basket.detail && <p className="text-base text-[var(--text-secondary)]">{basket.detail}</p>}
           {!basket.isOriginalStore && (
-            <p className="text-sm text-[var(--accent-color)] font-medium">
+            <p className="text-base text-[var(--accent-text)] font-medium">
               {basket.server === 'im' ? 'Fills in what the restaurant no longer has' : 'Standing in for the original restaurant'}
             </p>
           )}
@@ -200,14 +200,14 @@ export const ReliveBasket: React.FC<ReliveBasketProps> = ({ basket, startAt, bud
                   <div className="flex-1 min-w-0">
                     <p className="font-semibold">{line.name}</p>
                     {line.price !== undefined && <p className="font-mono-meta">₹{line.price * Math.max(quantity, 1)}</p>}
-                    {line.options.length > 0 && <p className="text-sm text-[var(--text-secondary)]">{line.options.join(', ')}</p>}
-                    {vegOnly && line.isVeg === undefined && <p className="text-sm text-[var(--accent-color)]">{isPractice ? 'Sample orders have no veg mark' : `${service} shows no veg mark for this one`}</p>}
-                    {!line.same && line.name !== line.wanted && <p className="text-sm text-[var(--accent-color)]">Instead of {line.wanted}</p>}
+                    {line.options.length > 0 && <p className="text-base text-[var(--text-secondary)]">{line.options.join(', ')}</p>}
+                    {vegOnly && line.isVeg === undefined && <p className="text-base text-[var(--accent-text)]">{isPractice ? 'Sample orders have no veg mark' : `${service} shows no veg mark for this one`}</p>}
+                    {!line.same && line.name !== line.wanted && <p className="text-base text-[var(--accent-text)]">Instead of {line.wanted}</p>}
                     {!line.same && line.name === line.wanted && basket.isOriginalStore && (
-                      <p className="text-sm text-[var(--accent-color)]">Size, extras or quantity may differ from last time</p>
+                      <p className="text-base text-[var(--accent-text)]">Size, extras or quantity may differ from last time</p>
                     )}
                   </div>
-                  <div className="flex items-center rounded-lg border border-[var(--accent-color)] text-[var(--accent-color)] font-bold">
+                  <div className="flex items-center rounded-lg border border-[var(--accent-text)] text-[var(--accent-text)] font-bold">
                     <button onClick={() => setQuantity(index, quantity - 1)} disabled={quantity === 0} aria-label={`One less ${line.name}`} className="p-2.5 disabled:opacity-30"><Minus className="w-4 h-4" /></button>
                     <output aria-label={`Quantity of ${line.name}`} className="w-6 text-center font-mono-meta">{quantity}</output>
                     <button onClick={() => setQuantity(index, quantity + 1)} disabled={quantity >= (line.maxQuantity ?? 20)} aria-label={`One more ${line.name}`} className="p-2.5 disabled:opacity-30"><Plus className="w-4 h-4" /></button>
@@ -216,10 +216,10 @@ export const ReliveBasket: React.FC<ReliveBasketProps> = ({ basket, startAt, bud
               );
             })}
           </ul>
-          {problem && <p role="alert" className="text-sm text-red-500">{problem}</p>}
+          {problem && <p role="alert" className="text-base text-[var(--problem)]">{problem}</p>}
           <div className={BOTTOM_BAR}>
           <button onClick={() => void makeBill(false)} disabled={isWaiting || chosen.lines.length === 0} className={PRIMARY}>See the bill</button>
-          <p className="text-sm text-[var(--text-secondary)] text-center">
+          <p className="text-base text-[var(--text-secondary)] text-center">
             {isWaiting ? 'Finish the other order first.' : isPractice ? 'This is practice, so no cart is used.' : `This fills your ${service} cart. It doesn't place an order.`}
           </p>
           </div>
@@ -243,8 +243,8 @@ export const ReliveBasket: React.FC<ReliveBasketProps> = ({ basket, startAt, bud
 
       {stage.at === 'bill' && (
         <div className="space-y-5">
-          {stage.notice && <p role="alert" className="text-sm text-[var(--accent-color)] font-medium">{stage.notice}</p>}
-          <dl className="font-mono-meta text-sm space-y-2">
+          {stage.notice && <p role="alert" className="text-base text-[var(--accent-text)] font-medium">{stage.notice}</p>}
+          <dl className="font-mono-meta text-base space-y-2">
             {stage.bill.items.map((item, index) => (
               <div key={index} className="flex justify-between gap-4">
                 <dt>{item.quantity} × {item.name}</dt>
@@ -261,23 +261,23 @@ export const ReliveBasket: React.FC<ReliveBasketProps> = ({ basket, startAt, bud
             </div>
           </dl>
           {budget !== undefined && stage.bill.toPay > budget && (
-            <p role="alert" className="font-semibold text-[var(--accent-color)]">With delivery and taxes, this is ₹{Math.ceil(stage.bill.toPay - budget)} over your budget.</p>
+            <p role="alert" className="font-semibold text-[var(--accent-text)]">With delivery and taxes, this is ₹{Math.ceil(stage.bill.toPay - budget)} over your budget.</p>
           )}
-          <p className="text-sm"><span className="text-[var(--text-secondary)]">Delivering to </span>{address.label}, {address.line}</p>
+          <p className="text-base"><span className="text-[var(--text-secondary)]">Delivering to </span>{address.label}, {address.line}</p>
 
           {stage.bill.overLimit ? (
-            <p role="alert" className="text-sm text-[var(--accent-color)] font-medium">
+            <p role="alert" className="text-base text-[var(--accent-text)] font-medium">
               Swiggy limits food orders from apps like this one to ₹{stage.bill.overLimit}. Go back and take something out.
             </p>
           ) : stage.payments.length === 0 ? (
-            <p role="alert" className="text-sm text-[var(--accent-color)] font-medium">Swiggy offers no payment method for this cart here. You can finish it in the Swiggy app.</p>
+            <p role="alert" className="text-base text-[var(--accent-text)] font-medium">Swiggy offers no payment method for this cart here. You can finish it in the Swiggy app.</p>
           ) : (
             <>
               <fieldset className="space-y-2">
-                <legend className="text-sm font-medium mb-1">How do you want to pay?</legend>
+                <legend className="text-base font-medium mb-1">How do you want to pay?</legend>
                 {stage.payments.map(choice => (
-                  <label key={`${choice.kind}-${choice.id}`} className="flex items-center gap-3 px-3 py-2.5 rounded-xl border border-[var(--border-color)] cursor-pointer has-checked:border-[var(--accent-color)]">
-                    <input type="radio" name={`payment-${basket.server}`} checked={paymentId === choice.id} onChange={() => setPaymentId(choice.id)} className="accent-[var(--accent-color)]" />
+                  <label key={`${choice.kind}-${choice.id}`} className="flex items-center gap-3 px-3 py-2.5 rounded-xl border border-[var(--border-color)] cursor-pointer has-checked:border-[var(--accent-text)]">
+                    <input type="radio" name={`payment-${basket.server}`} checked={paymentId === choice.id} onChange={() => setPaymentId(choice.id)} className="accent-[#0f5f49]" />
                     {choice.label}
                   </label>
                 ))}
@@ -305,7 +305,7 @@ export const ReliveBasket: React.FC<ReliveBasketProps> = ({ basket, startAt, bud
         <div className="space-y-3">
           <p>Your order is waiting for payment. It isn't placed until you pay.</p>
           <a href={stage.payUrl} target="_blank" rel="noreferrer" className={`${PRIMARY} block text-center`}>Open the payment page</a>
-          <p role="status" className="text-sm text-[var(--text-secondary)] text-center animate-pulse">
+          <p role="status" className="text-base text-[var(--text-secondary)] text-center animate-pulse">
             {stopWaiting ? 'Checking one last time…' : 'Waiting for your payment. Keep this open.'}
           </p>
           {!stopWaiting && <button onClick={() => setStopWaiting(true)} className={SECONDARY}>I'm not paying</button>}
@@ -315,7 +315,7 @@ export const ReliveBasket: React.FC<ReliveBasketProps> = ({ basket, startAt, bud
       {stage.at === 'placed' && (
         <div role="status" className="py-6 text-center space-y-2">
           <p className="text-2xl font-extrabold">{isPractice ? 'Practice complete' : `${service} order placed successfully`}</p>
-          <p className="text-sm text-[var(--text-secondary)]">
+          <p className="text-base text-[var(--text-secondary)]">
             {isPractice
               ? 'No real order was placed.'
               : [stage.eta && `Estimated delivery: ${stage.eta}.`, stage.orderId && `Order ${stage.orderId}.`, 'You can also follow it in the Swiggy app.'].filter(Boolean).join(' ')}
@@ -327,8 +327,8 @@ export const ReliveBasket: React.FC<ReliveBasketProps> = ({ basket, startAt, bud
       {stage.at === 'unclear' && (
         <div role="alert" className="py-4 space-y-2">
           <p className="font-bold">We can't tell whether this order was placed.</p>
-          {stage.message && <p className="text-sm">{service} said: {stage.message}</p>}
-          <p className="text-sm">Check your recent orders and any payment in the Swiggy app before ordering again, so you don't pay twice.</p>
+          {stage.message && <p className="text-base">{service} said: {stage.message}</p>}
+          <p className="text-base">Check your recent orders and any payment in the Swiggy app before ordering again, so you don't pay twice.</p>
         </div>
       )}
     </section>

@@ -35,7 +35,7 @@ export const OrderTracker: React.FC<{ orderId: string; track: ReliveSteps['track
   return (
     <div role="status" className="space-y-2 text-left border-t border-dashed border-[var(--border-color)] pt-4">
       <p className="flex justify-between gap-4 font-bold"><span>{progress.title}</span><span>{progress.eta}</span></p>
-      {progress.detail && <p className="text-sm text-[var(--text-secondary)]">{progress.detail}</p>}
+      {progress.detail && <p className="text-base text-[var(--text-secondary)]">{progress.detail}</p>}
       {progress.percent !== undefined && (
         <div className="h-2 rounded-full bg-[var(--border-color)] overflow-hidden">
           <div className="h-full bg-[var(--accent-color)] transition-[width] duration-700" style={{ width: `${progress.percent}%` }} />

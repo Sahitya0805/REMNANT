@@ -3,6 +3,7 @@ import type { OrderMemory, AgentChatMessage } from '../types/memory';
 import { MemoryReasonerAgent } from '../ai/memoryReasoner';
 import { readRequest } from '../ai/request';
 import type { Remix } from '../types/relive';
+import { longDate } from '../utils/dates';
 import { VoiceButton } from './VoiceButton';
 import { Send, RotateCcw } from 'lucide-react';
 
@@ -67,7 +68,7 @@ export const AgentCopilotView: React.FC<AgentCopilotViewProps> = ({
         <h2 className="text-2xl font-extrabold text-[var(--text-primary)]">
           Recall
         </h2>
-        <p className="text-xs font-mono-meta text-[var(--text-secondary)] mt-1">
+        <p className="text-base font-mono-meta text-[var(--text-secondary)] mt-1">
           Search your orders, or say "order what we had on Mom's birthday"
         </p>
       </div>
@@ -83,9 +84,9 @@ export const AgentCopilotView: React.FC<AgentCopilotViewProps> = ({
             >
               <div className={`max-w-md space-y-3 ${msg.sender === 'user' ? 'items-end' : 'items-start'}`}>
                 
-                <div className={`p-5 rounded-2xl text-sm leading-relaxed ${
+                <div className={`p-5 rounded-2xl text-base leading-relaxed ${
                   msg.sender === 'user'
-                    ? 'bg-[var(--accent-color)] text-white font-medium shadow-sm'
+                    ? 'bg-[var(--accent-color)] text-[var(--on-accent)] font-medium shadow-sm'
                     : 'bg-[var(--bg-primary)] border border-[var(--border-color)] text-[var(--text-primary)]'
                 }`}>
                   <p className="whitespace-pre-line leading-relaxed font-sans">{msg.text}</p>
@@ -96,19 +97,19 @@ export const AgentCopilotView: React.FC<AgentCopilotViewProps> = ({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                     {msg.attachedMemories.map((mem) => (
                       <div key={mem.id} className="editorial-card p-4 space-y-2">
-                        <div className="flex items-center justify-between text-xs font-mono-meta text-[var(--text-secondary)]">
+                        <div className="flex items-center justify-between text-base font-mono-meta text-[var(--text-secondary)]">
                           <span>{mem.title}</span>
                           <span>₹{mem.totalAmount}</span>
                         </div>
-                        <p className="text-sm font-bold text-[var(--text-primary)]">{mem.restaurantOrStore}</p>
+                        <p className="text-base font-bold text-[var(--text-primary)]">{mem.restaurantOrStore}</p>
                         <div className="flex items-center justify-between pt-2 border-t border-[var(--border-color)]">
-                          <span className="text-xs font-mono-meta text-[var(--accent-color)]">{mem.date.toUpperCase()}</span>
+                          <span className="text-base font-mono-meta text-[var(--accent-text)]">{longDate(mem.date)}</span>
                           <button
                             onClick={() => onRelive(mem, remixById.current.get(msg.id))}
-                            className="px-3 py-1 bg-[var(--accent-color)] hover:bg-[var(--accent-hover)] text-white font-medium rounded-xl text-xs flex items-center gap-1 transition-all"
+                            className="px-3 py-1 bg-[var(--accent-color)] hover:bg-[var(--accent-hover)] text-[var(--on-accent)] font-medium rounded-xl text-base flex items-center gap-1 transition-all"
                           >
                             <RotateCcw className="w-3 h-3" />
-                            <span>Relive</span>
+                            <span>Have it again</span>
                           </button>
                         </div>
                       </div>
@@ -123,9 +124,9 @@ export const AgentCopilotView: React.FC<AgentCopilotViewProps> = ({
                       <button
                         key={idx}
                         onClick={() => handleSendMessage(action)}
-                        className="text-xs font-mono-meta bg-[var(--bg-primary)] hover:border-[var(--accent-color)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] px-3 py-1.5 rounded-xl border border-[var(--border-color)] transition-all"
+                        className="text-base font-mono-meta bg-[var(--bg-primary)] hover:border-[var(--accent-color)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] px-3 py-1.5 rounded-xl border border-[var(--border-color)] transition-all"
                       >
-                        "{action}"
+                        {action}
                       </button>
                     ))}
                   </div>
@@ -153,7 +154,7 @@ export const AgentCopilotView: React.FC<AgentCopilotViewProps> = ({
               aria-label="Send"
               onClick={() => handleSendMessage()}
               disabled={!inputText.trim()}
-              className="p-2 text-[var(--accent-color)] hover:text-[var(--accent-hover)] transition-colors disabled:opacity-40"
+              className="p-2 text-[var(--accent-text)] hover:text-[var(--accent-text)] transition-colors disabled:opacity-40"
             >
               <Send className="w-5 h-5" />
             </button>

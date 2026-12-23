@@ -42,7 +42,7 @@ export const TimelineCard: React.FC = () => {
         <h3 className="text-2xl font-extrabold text-[var(--text-primary)] tracking-tight">
           Your Data
         </h3>
-        <p className="text-xs font-mono-meta text-[var(--text-secondary)]">
+        <p className="text-base font-mono-meta text-[var(--text-secondary)]">
           What REMNANT does with your orders
         </p>
       </div>
@@ -58,15 +58,15 @@ export const TimelineCard: React.FC = () => {
             className="relative flex items-start gap-4 group"
           >
             {/* Step Number Circle */}
-            <div className="w-10 h-10 rounded-full bg-[var(--bg-primary)] border border-[var(--border-color)] group-hover:border-[var(--accent-color)] group-hover:bg-[var(--accent-color)] text-[var(--accent-color)] group-hover:text-white flex items-center justify-center font-mono-meta font-extrabold text-sm transition-all duration-300 z-10 shadow-sm flex-shrink-0">
+            <div className="w-10 h-10 rounded-full bg-[var(--bg-primary)] border border-[var(--border-color)] group-hover:border-[var(--accent-color)] group-hover:bg-[var(--accent-color)] text-[var(--accent-text)] group-hover:text-[var(--on-accent)] flex items-center justify-center font-mono-meta font-extrabold text-base transition-all duration-300 z-10 shadow-sm flex-shrink-0">
               {step.num}
             </div>
 
             <div className="space-y-1 pt-1">
-              <h4 className="text-sm font-extrabold text-[var(--text-primary)] tracking-tight">
+              <h4 className="text-base font-extrabold text-[var(--text-primary)] tracking-tight">
                 {step.title}
               </h4>
-              <p className="text-xs text-[var(--text-secondary)] leading-relaxed font-sans">
+              <p className="text-base text-[var(--text-secondary)] leading-relaxed font-sans">
                 {step.desc}
               </p>
             </div>

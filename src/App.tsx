@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import type { OrderMemory } from './types/memory';
 import type { Remix } from './types/relive';
 import { StorageUtils } from './utils/storage';
-import { clearReliveLink, takeReliveLink } from './utils/occasions';
+import { clearReliveLink, nextOccasion, takeReliveLink } from './utils/occasions';
 import { SavedOrders } from './utils/savedOrders';
 import { INITIAL_ORDER_MEMORIES } from './data/initialOrders';
 import { fetchSwiggyMemories, logoutOfSwiggy } from './ai/dataAdapter';
@@ -11,6 +11,8 @@ import { Header } from './components/Header';
 import type { ActiveTab } from './components/Header';
 import { FirstMemoryView } from './components/FirstMemoryView';
 import { ManifestoView } from './components/ManifestoView';
+import { dishFor } from './scene/dishFor';
+import { SpiceStage, type StageLayout } from './components/SpiceStage';
 import { ArchiveView } from './components/ArchiveView';
 import { AgentCopilotView } from './components/AgentCopilotView';
 import { MemoryReplayTheater } from './components/MemoryReplayTheater';
@@ -44,13 +46,13 @@ export function App() {
   const [skippedFirst, setSkippedFirst] = useState(false);
   const [initialCopilotQuery, setInitialCopilotQuery] = useState('');
   const [heroSearchQuery, setHeroSearchQuery] = useState('');
-  const [themeMode, setThemeMode] = useState<'light' | 'dark'>('light');
   
   const [isSyncModalOpen, setIsSyncModalOpen] = useState(false);
   const [isWrappedMovieOpen, setIsWrappedMovieOpen] = useState(false);
   const [replayTheaterMemory, setReplayTheaterMemory] = useState<OrderMemory | null>(null);
   const [reliveMemory, setReliveMemory] = useState<OrderMemory | null>(null);
   const [remix, setRemix] = useState<Remix>({});
+  const [shownId, setShownId] = useState<string | null>(null);
   const [reliveLink, setReliveLink] = useState<string | null>(takeReliveLink);
   const hasNewOrder = useRef(false);
   
@@ -100,11 +102,6 @@ export function App() {
   useEffect(() => {
     void openArchive();
   }, [openArchive]);
-
-  // Toggle Theme mode class on document.body
-  useEffect(() => {
-    document.body.classList.toggle('theme-dark', themeMode === 'dark');
-  }, [themeMode]);
 
   // Each screen starts at its top.
   useEffect(() => {
@@ -205,18 +202,17 @@ export function App() {
     hasNewOrder.current = false;
   };
 
-  const handleToggleTheme = () => {
-    setThemeMode(prev => (prev === 'light' ? 'dark' : 'light'));
-  };
-
   if (session === 'loading' || session === 'signed_out') {
     return (
-      <SwiggyLoginGate
-        loading={session === 'loading'}
-        problem={loginProblem}
-        onRetry={openArchive}
-        onExploreSample={() => setSession('sample')}
-      />
+      <>
+        <SpiceStage key="stage" dish="cake" layout="login" />
+        <SwiggyLoginGate
+          loading={session === 'loading'}
+          problem={loginProblem}
+          onRetry={openArchive}
+          onExploreSample={() => setSession('sample')}
+        />
+      </>
     );
   }
 
@@ -228,8 +224,15 @@ export function App() {
   };
   const showFirstMemory = activeTab === 'archive' && !skippedFirst && keptIds.size === 0 && memories.length > 0;
 
+  // Home opens on the next occasion if one is near, or else on the latest order.
+  const shown = memories.find(memory => memory.id === shownId) ?? nextOccasion(memories)?.memory ?? memories[0];
+  const isHome = activeTab === 'archive' && !showFirstMemory;
+  const layout: StageLayout = reliveMemory ? 'order' : isHome && !replayTheaterMemory ? 'home' : 'behind';
+
   return (
-    <div className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] flex flex-col font-sans">
+    <>
+      <SpiceStage key="stage" dish={reliveMemory ? dishFor(reliveMemory) : shown ? dishFor(shown) : 'thali'} layout={layout} />
+    <div className={`relative min-h-dvh flex flex-col ${reliveMemory ? 'invisible' : ''}`} inert={Boolean(reliveMemory)}>
       
       <Header
         activeTab={activeTab}
@@ -240,14 +243,12 @@ export function App() {
         onOpenSyncModal={() => setIsSyncModalOpen(true)}
         isLive={isLive}
         onLogout={handleLogout}
-        isDark={themeMode === 'dark'}
-        onToggleTheme={handleToggleTheme}
       />
 
       {(!isLive || unavailable.length > 0 || swiggyMemories.length === 0) && (
-        <p role="status" className="relative z-10 px-6 py-3 text-center text-sm border-b border-[var(--border-color)] text-[var(--text-secondary)] bg-[var(--bg-surface)]">
+        <p role="status" className="px-5 md:px-12 pb-2 text-base text-[var(--text-secondary)]">
           {!isLive
-            ? 'These are sample orders. Log in with Swiggy to see your own.'
+            ? 'Sample orders. Log in with Swiggy to see yours.'
             : unavailable.length > 0
               ? `Swiggy didn't return your ${unavailable.join(' or ')} orders this time.`
               : 'Swiggy returned no recent Food or Instamart orders for this account.'}
@@ -255,11 +256,11 @@ export function App() {
       )}
 
       {isLive && reliveLink && !reliveMemory && (
-        <div role="status" className="px-4 py-4 flex flex-wrap items-center justify-center gap-3 bg-[var(--accent-color)] text-white text-center">
+        <div role="status" className="px-4 py-4 flex flex-wrap items-center justify-center gap-3 bg-[var(--accent-color)] text-[var(--on-accent)] text-center">
           {linkedMemory ? (
             <>
               <span>Your reminder: {linkedMemory.festivalOrEvent ?? linkedMemory.title}</span>
-              <button onClick={() => { openRelive(linkedMemory); closeReliveLink(); }} className="px-4 py-2 rounded-lg bg-white text-[#8F1D53] font-bold">Have it again</button>
+              <button onClick={() => { openRelive(linkedMemory); closeReliveLink(); }} className="px-4 py-2 rounded-lg bg-[#10231e] text-[#f7f3e8] font-bold">Have it again</button>
             </>
           ) : (
             <span>The memory in your reminder isn't saved in this browser. Open the link where you saved it.</span>
@@ -268,7 +269,7 @@ export function App() {
         </div>
       )}
 
-      <main className="flex-1 pb-16 relative z-10">
+      <main className={`flex-1 ${isHome ? 'flex flex-col' : 'pb-16'}`}>
         {activeTab === 'manifesto' && (
           <ManifestoView
             onEnterArchive={() => {
@@ -293,12 +294,16 @@ export function App() {
           />
         )}
 
-        {activeTab === 'archive' && !showFirstMemory && (
+        {isHome && !shown && <p className="px-5 py-24 text-center">No orders yet. Order something on Swiggy, then come back to save it as a memory.</p>}
+        {isHome && shown && (
           <ArchiveView
             memories={memories}
+            current={shown}
+            isCovered={Boolean(reliveMemory || replayTheaterMemory || isSyncModalOpen)}
+            onShow={memory => setShownId(memory.id)}
             keptIds={keptIds}
             isSample={isSample}
-            onSelectMemory={(mem) => setReplayTheaterMemory(mem)}
+            onOpen={(mem) => setReplayTheaterMemory(mem)}
             onRelive={openRelive}
             onAsk={handleAskAgent}
           />
@@ -361,7 +366,7 @@ export function App() {
         onClose={() => setIsWrappedMovieOpen(false)}
         memories={memories}
       />
-
+    </div>
       {reliveMemory && (
         <ReliveView
           key={reliveMemory.id}
@@ -372,13 +377,7 @@ export function App() {
           onClose={closeRelive}
         />
       )}
-
-      <footer className="border-t border-[var(--border-color)] py-8 px-6 text-center text-sm text-[var(--text-secondary)]">
-        <button className="font-logo text-lg text-[var(--text-primary)]" onClick={() => setActiveTab('manifesto')}>Remnant</button>
-        <p>The memories behind every order.</p>
-      </footer>
-
-    </div>
+    </>
   );
 }
 

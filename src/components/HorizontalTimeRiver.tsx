@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import type { OrderMemory } from '../types/memory';
 import { TimelineGenerator } from '../ai/timelineGenerator';
-import { MemoryPrint } from './MemoryPrint';
+import { MemoryCard } from './MemoryCard';
 import { ZoomIn, ZoomOut } from 'lucide-react';
 
 interface HorizontalTimeRiverProps {
@@ -27,12 +27,12 @@ export const HorizontalTimeRiver: React.FC<HorizontalTimeRiverProps> = ({
           <h2 className="text-2xl font-extrabold text-[var(--text-primary)]">
             Rewind
           </h2>
-          <p className="text-xs font-mono-meta text-[var(--text-secondary)] mt-1">
+          <p className="text-base font-mono-meta text-[var(--text-secondary)] mt-1">
             Your orders, month by month
           </p>
         </div>
 
-        <div className="flex items-center gap-2 font-mono-meta text-xs">
+        <div className="flex items-center gap-2 font-mono-meta text-base">
           <button
             onClick={() => setZoomLevel(Math.max(0.75, zoomLevel - 0.25))}
             className="p-2 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-color)] text-[var(--text-primary)] hover:border-[var(--accent-color)] transition-all"
@@ -60,10 +60,10 @@ export const HorizontalTimeRiver: React.FC<HorizontalTimeRiverProps> = ({
               
               {/* Year & Month Printed Pillar */}
               <div className="border-b-2 border-[var(--accent-color)] pb-3 font-mono-meta">
-                <div className="text-xs font-bold text-[var(--accent-color)]">{group.year}</div>
+                <div className="text-base font-bold text-[var(--accent-text)]">{group.year}</div>
                 <h3 className="text-3xl font-extrabold text-[var(--text-primary)] font-sans mt-0.5">{group.month}</h3>
                 {group.eventTitle && (
-                  <div className="text-xs text-[var(--text-secondary)] mt-1 italic">
+                  <div className="text-base text-[var(--text-secondary)] mt-1 italic">
                     "{group.eventTitle}"
                   </div>
                 )}
@@ -71,7 +71,7 @@ export const HorizontalTimeRiver: React.FC<HorizontalTimeRiverProps> = ({
 
               {/* Memory Cards */}
               <div className="space-y-6">
-                {group.memories.map(mem => <MemoryPrint key={mem.id} memory={mem} onOpen={onSelectMemory} onRelive={onRelive} />)}
+                {group.memories.map(mem => <MemoryCard key={mem.id} memory={mem} onOpen={onSelectMemory} onRelive={onRelive} />)}
               </div>
 
             </div>

@@ -5,7 +5,7 @@ import type { AddressOption, RelivePlan, Remix } from '../types/relive';
 import { liveRelive, SignedOutError } from '../ai/relive';
 import { practiceRelive } from '../ai/practiceRelive';
 import { startingQuantities } from '../ai/request';
-import { MemoryPicture } from './MemoryPrint';
+import { longDate } from '../utils/dates';
 import { ReliveBasket } from './ReliveBasket';
 
 interface ReliveViewProps {
@@ -17,12 +17,7 @@ interface ReliveViewProps {
   onClose: () => void;
 }
 
-const CHIP = 'px-4 py-2 rounded-full border border-[var(--border-color)] font-semibold aria-pressed:bg-[var(--accent-color)] aria-pressed:border-[var(--accent-color)] aria-pressed:text-white';
-
-const longDate = (date: string) => {
-  const day = new Date(`${date}T12:00:00`);
-  return Number.isNaN(day.getTime()) ? date : day.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
-};
+const CHIP = 'px-4 py-2 rounded-full border border-[var(--border-color)] font-semibold aria-pressed:bg-[var(--accent-color)] aria-pressed:border-[var(--accent-color)] aria-pressed:text-[var(--on-accent)]';
 
 const originalNews = ({ store, state, opensAt }: RelivePlan['original']) =>
   state === 'closed' ? `${store} is closed right now${opensAt ? ` (opens ${opensAt})` : ''}.` : `${store} doesn't deliver to this address right now.`;
@@ -84,29 +79,30 @@ export const ReliveView: React.FC<ReliveViewProps> = ({ memory, firstRemix, isSa
   const quantities = plan ? startingQuantities(plan.baskets, remix.maxPrice) : [];
   const nothingFits = quantities.length > 0 && quantities.flat().every(quantity => quantity === 0);
   const isBusy = busyBasket !== null;
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape' && !isBusy) onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isBusy, onClose]);
   const sorted = [...addresses ?? []].sort((a, b) => Number(b.id === suggestedId) - Number(a.id === suggestedId));
 
   return (
-    <div role="dialog" aria-modal="true" aria-label={`Relive ${memory.title}`} className="fixed inset-0 z-50 overflow-y-auto bg-[var(--bg-primary)] text-[var(--text-primary)]">
-      <div className="w-full max-w-2xl mx-auto sm:py-10">
-        <div className="relative">
-          <MemoryPicture memory={memory} className={`${memory.photo ? 'h-56 sm:h-72' : 'h-32'} sm:rounded-t-2xl [&_.date-stamp]:bottom-6`} showTitle={false} />
-          {!isBusy && (
-            <button onClick={onClose} aria-label="Close" className="absolute top-3 right-3 p-2.5 rounded-full bg-white text-[#17233B] shadow">
-              <X className="w-6 h-6" />
-            </button>
-          )}
-        </div>
-        <div className="relative -mt-4 rounded-t-2xl sm:rounded-b-2xl bg-[var(--bg-card)] px-4 sm:px-8 py-6 space-y-7 min-h-[60vh]">
-        {isSample && <p className="text-sm font-semibold text-[var(--accent-color)]">Practice run with a sample order. Nothing is sent to Swiggy, and prices are made up.</p>}
-
-        <header className="space-y-2">
-          <h2 className="text-3xl sm:text-4xl font-extrabold break-words">{memory.title}</h2>
-          <p className="text-lg">"{memory.notes || memory.storyNarrative}"</p>
-          <p className="text-sm text-[var(--text-secondary)]">
+    <div role="dialog" aria-modal="true" aria-label={`Relive ${memory.title}`} className="order-panel sheet">
+      <div className="order-scroll space-y-6">
+        <header className="space-y-1">
+          <div className="flex items-start justify-between gap-4">
+            <h2 className="text-3xl leading-none break-words pt-1">{memory.title}</h2>
+            {!isBusy && (
+              <button onClick={onClose} aria-label="Close" className="flex-none -mt-1 p-2.5 rounded-xl bg-[var(--bg-primary)]"><X className="w-6 h-6" /></button>
+            )}
+          </div>
+          <p className="text-base text-[var(--text-secondary)]">
             {[longDate(memory.date), memory.festivalOrEvent, memory.companions.length ? `with ${memory.companions.join(', ')}` : ''].filter(Boolean).join(', ')}
           </p>
         </header>
+
+        {isSample && <p className="text-base font-semibold text-[var(--accent-text)]">Practice run with a sample order. Nothing is sent to Swiggy, and prices are made up.</p>}
 
         {!isTable && !isBusy && (
           <div role="group" aria-label="Change this order" className="flex flex-wrap gap-2">
@@ -132,7 +128,7 @@ export const ReliveView: React.FC<ReliveViewProps> = ({ memory, firstRemix, isSa
             {sorted.map(option => (
               <button key={option.id} onClick={() => void search(option, remix)} className="w-full text-left p-4 rounded-xl border border-[var(--border-color)] hover:border-[var(--accent-color)]">
                 <span className="block font-bold">{option.label}</span>
-                <span className="block text-sm text-[var(--text-secondary)]">{option.line}</span>
+                <span className="block text-base text-[var(--text-secondary)]">{option.line}</span>
               </button>
             ))}
           </section>
@@ -155,7 +151,7 @@ export const ReliveView: React.FC<ReliveViewProps> = ({ memory, firstRemix, isSa
               {nothingFits && <p>Nothing here fits under ₹{remix.maxPrice}. You can still add items with the plus button.</p>}
               {plan.baskets.length > 1 && <p className="text-[var(--text-secondary)]">It takes {plan.baskets.length} orders, and you confirm each one.</p>}
               {addresses && addresses.length > 1 && !isBusy && (
-                <p className="text-sm text-[var(--text-secondary)]">
+                <p className="text-base text-[var(--text-secondary)]">
                   For {address.label}. <button onClick={() => { latestSearch.current += 1; setAddress(null); setPlan(null); }} className="underline">Change address</button>
                 </p>
               )}
@@ -179,13 +175,13 @@ export const ReliveView: React.FC<ReliveViewProps> = ({ memory, firstRemix, isSa
             ))}
 
             {!isBusy && (
-              <button onClick={() => void search(address, remix)} className="text-sm underline text-[var(--text-secondary)]">Search again</button>
+              <button onClick={() => void search(address, remix)} className="text-base underline text-[var(--text-secondary)]">Search again</button>
             )}
 
             {plan.calls.length > 0 && (
-              <details className="text-sm text-[var(--text-secondary)]">
+              <details className="text-base text-[var(--text-secondary)]">
                 <summary className="cursor-pointer">{plan.calls.length} live checks with Swiggy</summary>
-                <ol className="mt-3 space-y-1 font-mono-meta text-xs">
+                <ol className="mt-3 space-y-1 font-mono-meta text-base">
                   {plan.calls.map((call, index) => (
                     <li key={index} className="flex justify-between gap-4"><span>{call.server === 'food' ? 'Food' : 'Instamart'} · {call.tool}</span><span>{call.ms} ms</span></li>
                   ))}
@@ -198,16 +194,15 @@ export const ReliveView: React.FC<ReliveViewProps> = ({ memory, firstRemix, isSa
         {failure === 'signed_out' && (
           <div role="alert" className="space-y-3">
             <p>Your Swiggy login has expired. Your saved memories are still here.</p>
-            <a href="/api/auth/login" className="inline-block px-5 py-3 rounded-xl bg-[var(--accent-color)] text-white font-bold">Log in with Swiggy</a>
+            <a href="/api/auth/login" className="inline-block px-5 py-3 rounded-xl bg-[var(--accent-color)] text-[var(--on-accent)] font-bold">Log in with Swiggy</a>
           </div>
         )}
         {failure === 'unavailable' && (
           <div role="alert" className="space-y-3">
             <p>Swiggy didn't answer. Nothing was ordered.</p>
-            <button onClick={() => void (address ? search(address, remix) : start())} className="px-5 py-3 rounded-xl bg-[var(--accent-color)] text-white font-bold">Try again</button>
+            <button onClick={() => void (address ? search(address, remix) : start())} className="px-5 py-3 rounded-xl bg-[var(--accent-color)] text-[var(--on-accent)] font-bold">Try again</button>
           </div>
         )}
-        </div>
       </div>
     </div>
   );

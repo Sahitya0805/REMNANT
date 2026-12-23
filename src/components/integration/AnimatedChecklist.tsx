@@ -28,7 +28,7 @@ export const AnimatedChecklist: React.FC = () => {
         <h3 className="text-2xl font-extrabold text-[var(--text-primary)] tracking-tight">
           What REMNANT Uses
         </h3>
-        <p className="text-xs font-mono-meta text-[var(--text-secondary)]">
+        <p className="text-base font-mono-meta text-[var(--text-secondary)]">
           What works today
         </p>
       </div>
@@ -59,12 +59,12 @@ export const AnimatedChecklist: React.FC = () => {
               />
 
               <div className={`w-5 h-5 rounded-full flex items-center justify-center transition-colors ${
-                isHovered ? 'bg-[var(--accent-color)] text-white' : 'bg-[var(--bg-primary)] border border-[var(--border-color)] text-[var(--accent-color)]'
+                isHovered ? 'bg-[var(--accent-color)] text-[var(--on-accent)]' : 'bg-[var(--bg-primary)] border border-[var(--border-color)] text-[var(--accent-text)]'
               }`}>
                 <Check className="w-3 h-3 stroke-[2.5]" />
               </div>
 
-              <span className="text-sm font-mono-meta font-medium tracking-wide">
+              <span className="text-base font-mono-meta font-medium tracking-wide">
                 {item}
               </span>
             </motion.div>

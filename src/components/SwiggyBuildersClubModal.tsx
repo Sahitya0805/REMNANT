@@ -28,7 +28,7 @@ export const SwiggyBuildersClubModal: React.FC<SwiggyBuildersClubModalProps> = (
 
         {/* Header Header */}
         <div className="space-y-3">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-[var(--accent-color)]/30 bg-[var(--accent-color)]/10 text-xs font-mono-meta text-[var(--accent-color)] font-bold">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-[var(--accent-color)]/30 bg-[var(--accent-color)]/10 text-base font-mono-meta text-[var(--accent-text)] font-bold">
             <Sparkles className="w-3.5 h-3.5" />
             <span>BUILT FOR SWIGGY BUILDERS CLUB '26</span>
           </div>
@@ -37,7 +37,7 @@ export const SwiggyBuildersClubModal: React.FC<SwiggyBuildersClubModalProps> = (
             R E M N A N T
           </h2>
 
-          <p className="text-lg font-mono-meta text-[var(--accent-color)] italic">
+          <p className="text-lg font-mono-meta text-[var(--accent-text)] italic">
             "The memories behind every order." — Search by memories instead of menus.
           </p>
         </div>
@@ -47,30 +47,30 @@ export const SwiggyBuildersClubModal: React.FC<SwiggyBuildersClubModalProps> = (
           
           {/* Problem & Vision */}
           <div className="space-y-4 p-6 rounded-2xl bg-[var(--bg-primary)] border border-[var(--border-color)]">
-            <div className="flex items-center gap-2 text-xs font-mono-meta text-[var(--accent-color)] font-bold">
+            <div className="flex items-center gap-2 text-base font-mono-meta text-[var(--accent-text)] font-bold">
               <Zap className="w-4 h-4" />
               <span>Problem & Paradigm Shift</span>
             </div>
-            <p className="text-sm text-[var(--text-primary)] leading-relaxed font-medium">
+            <p className="text-base text-[var(--text-primary)] leading-relaxed font-medium">
               People don't remember restaurant names — they remember moments (*"Coffee during internship"*, *"Biryani after IPL victory"*).
             </p>
-            <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+            <p className="text-base text-[var(--text-secondary)] leading-relaxed">
               Current apps only answer <em>"What do you want to buy?"</em> REMNANT shows your recent orders as memories you can search and add to.
             </p>
           </div>
 
           {/* Swiggy MCP Architecture */}
           <div className="space-y-4 p-6 rounded-2xl bg-[var(--bg-primary)] border border-[var(--border-color)]">
-            <div className="flex items-center gap-2 text-xs font-mono-meta text-[var(--accent-color)] font-bold">
+            <div className="flex items-center gap-2 text-base font-mono-meta text-[var(--accent-text)] font-bold">
               <Database className="w-4 h-4" />
               <span>Swiggy MCP Integration Strategy</span>
             </div>
-            <div className="space-y-2 text-xs font-mono-meta text-[var(--text-secondary)]">
+            <div className="space-y-2 text-base font-mono-meta text-[var(--text-secondary)]">
               <div className="p-2 rounded bg-[var(--bg-surface)] border border-[var(--border-color)]">
-                <span className="text-[var(--accent-color)] font-bold">Live now:</span> Swiggy login, recent Food and Instamart orders, and ordering a past meal again.
+                <span className="text-[var(--accent-text)] font-bold">Live now:</span> Swiggy login, recent Food and Instamart orders, and ordering a past meal again.
               </div>
               <div className="p-2 rounded bg-[var(--bg-surface)] border border-[var(--border-color)]">
-                <span className="text-[var(--accent-color)] font-bold">Planned:</span> Booking a remembered table again through Dineout.
+                <span className="text-[var(--accent-text)] font-bold">Planned:</span> Booking a remembered table again through Dineout.
               </div>
             </div>
           </div>
@@ -79,35 +79,35 @@ export const SwiggyBuildersClubModal: React.FC<SwiggyBuildersClubModalProps> = (
 
         {/* 3 Technical Innovation Pillars */}
         <div className="space-y-4 pt-2">
-          <div className="text-xs font-mono-meta text-[var(--text-secondary)] font-bold">
+          <div className="text-base font-mono-meta text-[var(--text-secondary)] font-bold">
             WHAT IT DOES
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             
             <div className="p-5 rounded-2xl bg-[var(--bg-primary)] border border-[var(--border-color)] space-y-2">
-              <BrainCircuit className="w-5 h-5 text-[var(--accent-color)]" />
-              <h4 className="font-bold text-xs font-mono-meta text-[var(--text-primary)]">ORDER SEARCH</h4>
-              <p className="text-xs text-[var(--text-secondary)]">Find orders by dish, restaurant, month, or late night.</p>
+              <BrainCircuit className="w-5 h-5 text-[var(--accent-text)]" />
+              <h4 className="font-bold text-base font-mono-meta text-[var(--text-primary)]">ORDER SEARCH</h4>
+              <p className="text-base text-[var(--text-secondary)]">Find orders by dish, restaurant, month, or late night.</p>
             </div>
 
             <div className="p-5 rounded-2xl bg-[var(--bg-primary)] border border-[var(--border-color)] space-y-2">
-              <HeartHandshake className="w-5 h-5 text-[var(--accent-color)]" />
-              <h4 className="font-bold text-xs font-mono-meta text-[var(--text-primary)]">RELIVE</h4>
-              <p className="text-xs text-[var(--text-secondary)]">Finds a past meal, fills in what's gone, and orders only after you confirm the bill.</p>
+              <HeartHandshake className="w-5 h-5 text-[var(--accent-text)]" />
+              <h4 className="font-bold text-base font-mono-meta text-[var(--text-primary)]">RELIVE</h4>
+              <p className="text-base text-[var(--text-secondary)]">Finds a past meal, fills in what's gone, and orders only after you confirm the bill.</p>
             </div>
 
             <div className="p-5 rounded-2xl bg-[var(--bg-primary)] border border-[var(--border-color)] space-y-2">
-              <ShieldCheck className="w-5 h-5 text-[var(--accent-color)]" />
-              <h4 className="font-bold text-xs font-mono-meta text-[var(--text-primary)]">SWIGGY LOGIN</h4>
-              <p className="text-xs text-[var(--text-secondary)]">The OTP is entered on Swiggy's page, and REMNANT keeps only the orders you choose to save.</p>
+              <ShieldCheck className="w-5 h-5 text-[var(--accent-text)]" />
+              <h4 className="font-bold text-base font-mono-meta text-[var(--text-primary)]">SWIGGY LOGIN</h4>
+              <p className="text-base text-[var(--text-secondary)]">The OTP is entered on Swiggy's page, and REMNANT keeps only the orders you choose to save.</p>
             </div>
 
           </div>
         </div>
 
         {/* Action Triggers */}
-        <div className="pt-6 border-t border-[var(--border-color)] flex flex-col sm:flex-row items-center justify-between gap-4 font-mono-meta text-xs">
+        <div className="pt-6 border-t border-[var(--border-color)] flex flex-col sm:flex-row items-center justify-between gap-4 font-mono-meta text-base">
           <div className="text-[var(--text-secondary)]">
             Built for Swiggy Builders Club 2026 Submission
           </div>
@@ -118,7 +118,7 @@ export const SwiggyBuildersClubModal: React.FC<SwiggyBuildersClubModalProps> = (
                 onClose();
                 onOpenSync();
               }}
-              className="px-5 py-2.5 bg-[var(--accent-color)] hover:bg-[var(--accent-hover)] text-white font-medium rounded-xl transition-all shadow-sm"
+              className="px-5 py-2.5 bg-[var(--accent-color)] hover:bg-[var(--accent-hover)] text-[var(--on-accent)] font-medium rounded-xl transition-all shadow-sm"
             >
               Connect Swiggy
             </button>
