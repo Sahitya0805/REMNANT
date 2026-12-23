@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import type { OrderMemory } from './types/memory';
 import { StorageUtils } from './utils/storage';
 import { SavedOrders } from './utils/savedOrders';
@@ -13,6 +13,7 @@ import { ManifestoView } from './components/ManifestoView';
 import { Living3DGalaxy } from './components/Living3DGalaxy';
 import { AgentCopilotView } from './components/AgentCopilotView';
 import { MemoryReplayTheater } from './components/MemoryReplayTheater';
+import { ReliveView } from './components/ReliveView';
 import { HorizontalTimeRiver } from './components/HorizontalTimeRiver';
 import { ProfileView } from './components/ProfileView';
 import { SwiggySyncModal } from './components/SwiggySyncModal';
@@ -21,7 +22,6 @@ import { CustomParticleCursor } from './components/CustomParticleCursor';
 import { FloatingBackground } from './components/FloatingBackground';
 import { MemoryThreadCursor } from './components/MemoryThreadCursor';
 import { CinematicFoldTransition } from './components/CinematicFoldTransition';
-import { CheckCircle2 } from 'lucide-react';
 
 type Session = 'loading' | 'signed_out' | 'live' | 'sample';
 
@@ -53,7 +53,8 @@ export function App() {
   const [isSyncModalOpen, setIsSyncModalOpen] = useState(false);
   const [isWrappedMovieOpen, setIsWrappedMovieOpen] = useState(false);
   const [replayTheaterMemory, setReplayTheaterMemory] = useState<OrderMemory | null>(null);
-  const [reorderSuccessMemory, setReorderSuccessMemory] = useState<OrderMemory | null>(null);
+  const [reliveMemory, setReliveMemory] = useState<OrderMemory | null>(null);
+  const hasNewOrder = useRef(false);
   
   // Cinematic Fold Transition state
   const [isFoldTransitionActive, setIsFoldTransitionActive] = useState(false);
@@ -198,11 +199,22 @@ export function App() {
     setCustomMemories(StorageUtils.addCustomMemory(newMemory));
   };
 
-  const handleReorder = (mem: OrderMemory) => {
-    setReorderSuccessMemory(mem);
-    setTimeout(() => {
-      setReorderSuccessMemory(null);
-    }, 3000);
+  /** Marks a kept memory as ordered again. */
+  const handleOrdered = (memory: OrderMemory) => {
+    if (isSample) return;
+    const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+    const kept = savedOrders.find(other => other.id === memory.id);
+    if (kept && !kept.relivedOn?.includes(today)) {
+      void handleSaveNote({ ...kept, relivedOn: [...kept.relivedOn ?? [], today] });
+    }
+    hasNewOrder.current = true;
+  };
+
+  const closeRelive = () => {
+    setReliveMemory(null);
+    // Picks up the new order. Waits until now so an expired login can't close the screen mid-order.
+    if (hasNewOrder.current) void syncSwiggy();
+    hasNewOrder.current = false;
   };
 
   const handleToggleTheme = () => {
@@ -300,7 +312,7 @@ export function App() {
             memories={memories}
             keptIds={keptIds}
             onSelectMemory={(mem) => setReplayTheaterMemory(mem)}
-            onReorder={handleReorder}
+            onRelive={setReliveMemory}
             onAskAgent={handleAskAgent}
           />
         )}
@@ -308,7 +320,7 @@ export function App() {
         {activeTab === 'recall' && (
           <AgentCopilotView
             memories={memories}
-            onReorder={handleReorder}
+            onRelive={setReliveMemory}
             initialQuery={initialCopilotQuery}
           />
         )}
@@ -317,7 +329,7 @@ export function App() {
           <HorizontalTimeRiver
             memories={memories}
             onSelectMemory={(mem) => setReplayTheaterMemory(mem)}
-            onReorder={handleReorder}
+            onRelive={setReliveMemory}
           />
         )}
 
@@ -328,7 +340,7 @@ export function App() {
             onForgetAll={handleForgetAll}
             memories={memories}
             onSelectMemory={(mem) => setReplayTheaterMemory(mem)}
-            onReorder={handleReorder}
+            onRelive={setReliveMemory}
           />
         )}
       </main>
@@ -345,7 +357,7 @@ export function App() {
         }}
         onForget={handleForget}
         onClose={() => setReplayTheaterMemory(null)}
-        onReorder={handleReorder}
+        onRelive={setReliveMemory}
       />
 
       <SwiggySyncModal
@@ -362,17 +374,14 @@ export function App() {
         memories={memories}
       />
 
-      {reorderSuccessMemory && (
-        <div className="fixed bottom-8 right-8 z-50 editorial-card p-4 text-[var(--text-primary)] shadow-2xl flex items-center gap-3 animate-bounce font-mono-meta">
-          <div className="w-10 h-10 rounded-xl bg-[var(--accent-color)]/20 text-[var(--accent-color)] border border-[var(--accent-color)]/40 flex items-center justify-center flex-shrink-0">
-            <CheckCircle2 className="w-5 h-5" />
-          </div>
-          <div>
-            <div className="text-xs font-extrabold text-[var(--accent-color)] uppercase tracking-wider">REORDER PREVIEW</div>
-            <div className="text-sm font-bold text-[var(--text-primary)]">{reorderSuccessMemory.restaurantOrStore}</div>
-            <div className="text-[11px] text-[var(--text-secondary)]">No order was placed. Reorder this in the Swiggy app.</div>
-          </div>
-        </div>
+      {reliveMemory && (
+        <ReliveView
+          key={reliveMemory.id}
+          memory={reliveMemory}
+          isSample={isSample}
+          onOrdered={handleOrdered}
+          onClose={closeRelive}
+        />
       )}
 
       <footer className="border-t border-[var(--border-color)] py-8 text-center text-xs font-mono-meta text-[var(--text-secondary)] bg-[var(--bg-primary)] transition-colors duration-400 relative z-10">

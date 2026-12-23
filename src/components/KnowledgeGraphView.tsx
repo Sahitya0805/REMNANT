@@ -6,13 +6,13 @@ import { Network, RotateCcw } from 'lucide-react';
 interface KnowledgeGraphViewProps {
   memories: OrderMemory[];
   onSelectMemory: (mem: OrderMemory) => void;
-  onReorder: (mem: OrderMemory) => void;
+  onRelive: (mem: OrderMemory) => void;
 }
 
 export const KnowledgeGraphView: React.FC<KnowledgeGraphViewProps> = ({
   memories,
   onSelectMemory,
-  onReorder
+  onRelive
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [selectedNode, setSelectedNode] = useState<MemoryNode | null>(null);
@@ -203,11 +203,11 @@ export const KnowledgeGraphView: React.FC<KnowledgeGraphViewProps> = ({
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
-                    onReorder(mem);
+                    onRelive(mem);
                   }}
                   className="px-3 py-1 bg-[#FF6B00] text-black font-extrabold rounded-xl text-xs transition-all hover:bg-[#FF9D3D]"
                 >
-                  <RotateCcw className="w-3 h-3" /> REORDER
+                  <RotateCcw className="w-3 h-3" /> RELIVE
                 </button>
               </div>
             </div>

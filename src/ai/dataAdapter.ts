@@ -1,4 +1,5 @@
 import type { OrderCategory, OrderMemory } from '../types/memory';
+import type { PastChoice } from '../types/relive';
 import { NOT_RECORDED } from './semanticSearch';
 
 /** One order as returned by /api/orders (see api/_lib/swiggyOrders.ts). */
@@ -6,11 +7,12 @@ export interface LiveOrder {
   id: string;
   category: Extract<OrderCategory, 'Food' | 'Instamart'>;
   store: string;
+  storeId?: string;
   area?: string;
   orderedAt: string;
   total: number;
   status: string;
-  items: { name: string; quantity: number }[];
+  items: { name: string; quantity: number; choice?: PastChoice }[];
 }
 
 export type SyncResult =
@@ -47,6 +49,7 @@ export function toMemory(order: LiveOrder): OrderMemory {
     id: order.id,
     title,
     restaurantOrStore: order.store,
+    storeId: order.storeId,
     category: order.category,
     date,
     time,

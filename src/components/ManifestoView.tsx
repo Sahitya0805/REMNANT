@@ -24,13 +24,13 @@ export const ManifestoView: React.FC<ManifestoViewProps> = ({
       {/* Unbroken Hero Section */}
       <div className="w-full space-y-10 text-center max-w-3xl mx-auto pt-8">
         
-        {/* Official Swiggy Builders Club Banner */}
+        {/* Builders Club banner */}
         <button
           onClick={() => setIsBuildersModalOpen(true)}
           className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-[var(--accent-color)]/30 bg-[var(--accent-color)]/10 text-xs font-mono-meta text-[var(--accent-color)] font-bold hover:border-[var(--accent-color)] transition-all cursor-pointer shadow-sm"
         >
           <Sparkles className="w-3.5 h-3.5" />
-          <span>SWIGGY BUILDERS CLUB 2026 OFFICIAL SUBMISSION</span>
+          <span>BUILT FOR SWIGGY BUILDERS CLUB 2026</span>
         </button>
 
         {/* Emblem & Unbroken Title */}

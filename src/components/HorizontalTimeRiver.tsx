@@ -7,13 +7,13 @@ import { RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
 interface HorizontalTimeRiverProps {
   memories: OrderMemory[];
   onSelectMemory: (mem: OrderMemory) => void;
-  onReorder: (mem: OrderMemory) => void;
+  onRelive: (mem: OrderMemory) => void;
 }
 
 export const HorizontalTimeRiver: React.FC<HorizontalTimeRiverProps> = ({
   memories,
   onSelectMemory,
-  onReorder
+  onRelive
 }) => {
   const timelineGroups = TimelineGenerator.generateTimeline(memories);
   const [zoomLevel, setZoomLevel] = useState(1);
@@ -96,12 +96,12 @@ export const HorizontalTimeRiver: React.FC<HorizontalTimeRiverProps> = ({
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
-                          onReorder(mem);
+                          onRelive(mem);
                         }}
                         className="px-3 py-1 bg-[var(--accent-color)] hover:bg-[var(--accent-hover)] text-white font-medium text-xs rounded-xl flex items-center gap-1 transition-all"
                       >
                         <RotateCcw className="w-3 h-3" />
-                        <span>Reorder</span>
+                        <span>Relive</span>
                       </button>
                     </div>
                   </div>

@@ -6,13 +6,13 @@ import { History, RotateCcw, Volume2 } from 'lucide-react';
 interface TimeMachineViewProps {
   memories: OrderMemory[];
   onSelectMemory: (mem: OrderMemory) => void;
-  onReorder: (mem: OrderMemory) => void;
+  onRelive: (mem: OrderMemory) => void;
 }
 
 export const TimeMachineView: React.FC<TimeMachineViewProps> = ({
   memories,
   onSelectMemory,
-  onReorder
+  onRelive
 }) => {
   const timelineGroups = TimelineGenerator.generateTimeline(memories);
   const [selectedGroupIdx, setSelectedGroupIdx] = useState<number>(0);
@@ -118,11 +118,11 @@ export const TimeMachineView: React.FC<TimeMachineViewProps> = ({
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
-                      onReorder(mem);
+                      onRelive(mem);
                     }}
                     className="px-3.5 py-1.5 bg-purple-600 hover:bg-purple-500 text-white rounded-xl text-xs font-semibold shadow-md flex items-center gap-1 transition-all"
                   >
-                    <RotateCcw className="w-3.5 h-3.5" /> Reorder
+                    <RotateCcw className="w-3.5 h-3.5" /> Relive
                   </button>
                 </div>
               </div>

@@ -5,7 +5,7 @@ import { Sparkle, RotateCcw } from 'lucide-react';
 interface MemoryGalaxyViewProps {
   memories: OrderMemory[];
   onSelectMemory: (mem: OrderMemory) => void;
-  onReorder: (mem: OrderMemory) => void;
+  onRelive: (mem: OrderMemory) => void;
 }
 
 interface StarParticle {
@@ -23,7 +23,7 @@ interface StarParticle {
 export const MemoryGalaxyView: React.FC<MemoryGalaxyViewProps> = ({
   memories,
   onSelectMemory,
-  onReorder
+  onRelive
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [hoveredStar, setHoveredStar] = useState<StarParticle | null>(null);
@@ -180,10 +180,10 @@ export const MemoryGalaxyView: React.FC<MemoryGalaxyViewProps> = ({
             <h4 className="font-bold text-white text-sm">{hoveredStar.memory.title}</h4>
             <p className="text-xs text-slate-300 italic">"{hoveredStar.memory.storyNarrative}"</p>
             <button
-              onClick={() => onReorder(hoveredStar.memory)}
+              onClick={() => onRelive(hoveredStar.memory)}
               className="w-full py-1.5 bg-purple-600 hover:bg-purple-500 text-white rounded-xl text-xs font-semibold flex items-center justify-center gap-1 shadow-md transition-all"
             >
-              <RotateCcw className="w-3.5 h-3.5" /> Reorder This Star
+              <RotateCcw className="w-3.5 h-3.5" /> Relive This Star
             </button>
           </div>
         )}

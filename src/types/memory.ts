@@ -1,3 +1,5 @@
+import type { PastChoice } from './relive';
+
 export type OrderCategory = 'Food' | 'Instamart' | 'Dineout';
 
 export interface OrderItem {
@@ -5,12 +7,15 @@ export interface OrderItem {
   price: number;
   quantity: number;
   categoryTag?: string;
+  /** The exact size and extras, when Swiggy returned them. */
+  choice?: PastChoice;
 }
 
 export interface OrderMemory {
   id: string;
   title: string;
   restaurantOrStore: string;
+  storeId?: string;
   category: OrderCategory;
   date: string; // YYYY-MM-DD
   time: string; // HH:MM
@@ -33,6 +38,7 @@ export interface OrderMemory {
   storyNarrative: string; // AI generated memory story
   vectorTags: string[]; // Key semantic terms for vector embedding
   pinnedCapsule?: boolean;
+  relivedOn?: string[]; // YYYY-MM-DD, each day this was ordered again from REMNANT
 }
 
 export type NodeType = 'user' | 'event' | 'restaurant' | 'dish' | 'weather' | 'mood' | 'location' | 'category';
@@ -74,6 +80,8 @@ export interface AgentChatMessage {
   timestamp: string;
   toolCalls?: MemoryAgentToolCall[];
   attachedMemories?: OrderMemory[];
+  /** One order matched every word that was asked for. */
+  foundExactly?: boolean;
   suggestedActions?: string[];
 }
 

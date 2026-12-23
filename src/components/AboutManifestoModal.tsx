@@ -63,8 +63,8 @@ export const AboutManifestoModal: React.FC<AboutManifestoModalProps> = ({
 
             <div className="p-4 rounded-xl bg-[var(--bg-primary)] border border-[var(--border-color)] space-y-2">
               <HeartHandshake className="w-5 h-5 text-[var(--accent-color)]" />
-              <div className="font-bold text-xs font-mono-meta text-[var(--text-primary)]">1-CLICK REORDER</div>
-              <div className="text-xs text-[var(--text-secondary)]">Instantly trigger Swiggy MCP reorders directly from past moments.</div>
+              <div className="font-bold text-xs font-mono-meta text-[var(--text-primary)]">RELIVE</div>
+              <div className="text-xs text-[var(--text-secondary)]">Order a past meal again through Swiggy MCP, after you confirm the bill.</div>
             </div>
           </div>
 

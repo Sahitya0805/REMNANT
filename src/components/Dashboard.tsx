@@ -19,7 +19,7 @@ interface DashboardProps {
   predictions: PredictionAlert[];
   onSelectMemory: (mem: OrderMemory) => void;
   onAskAgent: (query: string) => void;
-  onReorder: (mem: OrderMemory) => void;
+  onRelive: (mem: OrderMemory) => void;
 }
 
 export const Dashboard: React.FC<DashboardProps> = ({
@@ -27,7 +27,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
   predictions,
   onSelectMemory,
   onAskAgent,
-  onReorder
+  onRelive
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategoryFilter, setActiveCategoryFilter] = useState<'All' | 'Food' | 'Instamart' | 'Dineout'>('All');
@@ -149,11 +149,11 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 <div className="text-xs text-slate-400">{flashbackMemory.date}</div>
               </div>
               <button
-                onClick={() => onReorder(flashbackMemory)}
+                onClick={() => onRelive(flashbackMemory)}
                 className="px-4 py-2 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-bold text-xs rounded-xl shadow-lg flex items-center gap-1.5 transition-all"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
-                <span>1-Click Reorder</span>
+                <span>Relive</span>
               </button>
             </div>
           </div>
@@ -247,12 +247,12 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
-                    onReorder(memory);
+                    onRelive(memory);
                   }}
                   className="px-3 py-1.5 bg-purple-600/30 hover:bg-purple-600 text-purple-200 hover:text-white rounded-xl border border-purple-500/40 text-xs font-semibold flex items-center gap-1 transition-all"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
-                  <span>Reorder</span>
+                  <span>Relive</span>
                 </button>
               </div>
 

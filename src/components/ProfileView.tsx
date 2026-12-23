@@ -9,7 +9,7 @@ interface ProfileViewProps {
   onForgetAll: () => Promise<boolean>;
   memories: OrderMemory[];
   onSelectMemory: (mem: OrderMemory) => void;
-  onReorder: (mem: OrderMemory) => void;
+  onRelive: (mem: OrderMemory) => void;
 }
 
 export const ProfileView: React.FC<ProfileViewProps> = ({
@@ -18,7 +18,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   onForgetAll,
   memories,
   onSelectMemory,
-  onReorder
+  onRelive
 }) => {
   const collections = [
     { name: 'Late Nights', icon: '🌙', includes: isLateNight },
@@ -135,12 +135,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
-                    onReorder(mem);
+                    onRelive(mem);
                   }}
                   className="px-3 py-1.5 bg-[var(--accent-color)] hover:bg-[var(--accent-hover)] text-white font-medium rounded-xl text-xs flex items-center gap-1 transition-all"
                 >
                   <RotateCcw className="w-3 h-3" />
-                  <span>Reorder</span>
+                  <span>Relive</span>
                 </button>
               </div>
             </div>

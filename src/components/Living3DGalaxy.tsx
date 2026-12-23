@@ -7,7 +7,7 @@ interface Living3DGalaxyProps {
   memories: OrderMemory[];
   keptIds: Set<string>;
   onSelectMemory: (mem: OrderMemory) => void;
-  onReorder: (mem: OrderMemory) => void;
+  onRelive: (mem: OrderMemory) => void;
   onAskAgent: (query: string) => void;
 }
 
@@ -15,7 +15,7 @@ export const Living3DGalaxy: React.FC<Living3DGalaxyProps> = ({
   memories,
   keptIds,
   onSelectMemory,
-  onReorder,
+  onRelive,
   onAskAgent
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
@@ -117,12 +117,12 @@ export const Living3DGalaxy: React.FC<Living3DGalaxyProps> = ({
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
-                      onReorder(mem);
+                      onRelive(mem);
                     }}
                     className="px-3.5 py-1.5 bg-[var(--accent-color)] hover:bg-[var(--accent-hover)] text-white font-medium rounded-xl flex items-center gap-1 transition-all shadow-sm"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
-                    <span>Reorder</span>
+                    <span>Relive</span>
                   </button>
                 </div>
               </div>

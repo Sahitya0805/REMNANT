@@ -11,7 +11,8 @@ export const NOT_RECORDED = 'Not recorded';
 
 const STOP_WORDS = new Set(
   ('a about after all an and any are at before by did do during eat ate find food for from get got had have i in is it last me my of on or ' +
-  'order ordered orders our remember show some swiggy that the then there these this those time to was we were what when where which while who with you your')
+  'order ordered orders our remember show some swiggy that the then there these this those time to was we were what when where which while who with you your ' +
+  'again bring can could let like make more once please recreate relive reorder repeat same send us want would')
     .split(' ')
 );
 

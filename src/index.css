@@ -99,3 +99,24 @@
 ::-webkit-scrollbar-thumb:hover {
   background: var(--accent-color);
 }
+
+/* A till receipt that prints in from the top, with a torn lower edge. */
+.receipt {
+  background-color: var(--bg-card);
+  color: var(--text-primary);
+  border-top: 4px solid var(--accent-color);
+  padding-bottom: 2.25rem;
+  --tooth: 12px;
+  mask: linear-gradient(#000 0 0) top / 100% calc(100% - var(--tooth)) no-repeat,
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(var(--tooth) * 2) var(--tooth) repeat-x;
+  animation: receipt-print 0.9s steps(14) both;
+}
+
+@keyframes receipt-print {
+  from { clip-path: inset(0 0 100% 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .receipt { animation: none; }
+}

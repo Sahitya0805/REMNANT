@@ -11,7 +11,7 @@ interface MemoryReplayTheaterProps {
   onSave: (memory: OrderMemory) => Promise<boolean>;
   onForget: (id: string) => Promise<boolean>;
   onClose: () => void;
-  onReorder: (mem: OrderMemory) => void;
+  onRelive: (mem: OrderMemory) => void;
 }
 
 export const MemoryReplayTheater: React.FC<MemoryReplayTheaterProps> = ({
@@ -21,7 +21,7 @@ export const MemoryReplayTheater: React.FC<MemoryReplayTheaterProps> = ({
   onSave,
   onForget,
   onClose,
-  onReorder
+  onRelive
 }) => {
   const [isEditing, setIsEditing] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -34,6 +34,7 @@ export const MemoryReplayTheater: React.FC<MemoryReplayTheaterProps> = ({
     ['With', memory.companions.join(', ')],
     ['Weather', memory.weather],
     ['Mood', memory.mood],
+    ['Relived', memory.relivedOn?.join(', ')],
   ].filter(([, value]) => value && value !== NOT_RECORDED);
 
   const handleDelete = async () => {
@@ -112,13 +113,13 @@ export const MemoryReplayTheater: React.FC<MemoryReplayTheaterProps> = ({
 
             <button
               onClick={() => {
-                onReorder(memory);
+                onRelive(memory);
                 onClose();
               }}
               className="w-full py-3 bg-[var(--accent-color)] hover:bg-[var(--accent-hover)] text-white font-medium text-xs font-sans rounded-xl flex items-center justify-center gap-2 transition-all shadow-sm mt-2"
             >
               <ShoppingBag className="w-4 h-4" />
-              <span>Reorder</span>
+              <span>Relive</span>
             </button>
           </div>
 

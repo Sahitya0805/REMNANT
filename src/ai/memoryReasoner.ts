@@ -1,5 +1,5 @@
 import type { OrderMemory, AgentChatMessage } from '../types/memory';
-import { SemanticSearchEngine } from './semanticSearch';
+import { searchWords, SemanticSearchEngine } from './semanticSearch';
 
 export class MemoryReasonerAgent {
   /** Answers only from the orders it is given, and says so when nothing matches. */
@@ -29,6 +29,7 @@ export class MemoryReasonerAgent {
       text,
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       attachedMemories: matches.map(result => result.memory),
+      foundExactly: matches.length === 1 && searchWords(prompt).length > 0 && best.similarityScore === 1,
     };
   }
 }

@@ -1,79 +1,46 @@
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
-import { SWIGGY_BASE } from './oauth.js';
+import type { PastChoice } from '../../src/types/relive.js';
+import { isAuthError, SwiggyAuthError, withServer } from './mcp.js';
 
 /** The only order fields sent to the browser. Addresses, phone numbers and payment details are left out. */
 export interface LiveOrder {
   id: string;
   category: 'Food' | 'Instamart';
   store: string;
+  storeId?: string;
   area?: string;
   orderedAt: string;
   total: number;
   status: string;
-  items: { name: string; quantity: number }[];
-}
-
-export class SwiggyAuthError extends Error {}
-
-const isAuthError = (error: unknown) => {
-  const { code, message } = error as { code?: unknown; message?: string };
-  return code === 401 || code === 419 || code === -32001 && !/timed out/i.test(message ?? '') || /\b401\b|invalid_token/.test(message ?? '');
-};
-
-async function withServer<T>(server: 'food' | 'im', token: string, run: (call: ToolCall) => Promise<T>): Promise<T> {
-  const client = new Client({ name: 'remnant', version: '1.0.0' });
-  const transport = new StreamableHTTPClientTransport(new URL(`${SWIGGY_BASE}/${server}`), {
-    requestInit: { headers: { Authorization: `Bearer ${token}` } },
-  });
-  try {
-    await client.connect(transport, { timeout: 15_000 });
-    return await run(async (name, args) => {
-      const result = await client.callTool({ name, arguments: args }, undefined, { timeout: 15_000 });
-      return readResult(name, result as ToolResult);
-    });
-  } catch (error) {
-    throw isAuthError(error) ? new SwiggyAuthError('Swiggy session expired') : error;
-  } finally {
-    await client.close().catch(() => undefined);
-  }
-}
-
-type ToolCall = (name: string, args: Record<string, unknown>) => Promise<Record<string, any>>;
-
-interface ToolResult {
-  isError?: boolean;
-  structuredContent?: Record<string, any>;
-  content?: { type: string; text?: string }[];
-}
-
-/** Reads structuredContent, falling back to the JSON envelope in the first content block. */
-export function readResult(name: string, result: ToolResult): Record<string, any> {
-  if (result.isError) throw new Error(`${name} returned an error`);
-  let payload = result.structuredContent;
-  if (!payload || Object.keys(payload).length === 0) {
-    try {
-      payload = JSON.parse(result.content?.[0]?.text ?? '');
-    } catch {
-      throw new Error(`${name} returned no readable data`);
-    }
-  }
-  if (!payload || payload.success === false) throw new Error(`${name} was not successful`);
-  return payload.data ?? payload;
+  items: { name: string; quantity: number; choice?: PastChoice }[];
 }
 
 const toAmount = (value: unknown) => Number(String(value ?? '').replace(/[^\d.]/g, '')) || 0;
+
+const toPicks = (list: any[] | undefined, idKey: 'variation_id' | 'addon_id') =>
+  (list ?? [])
+    .filter(pick => pick?.[idKey] !== undefined && pick.group_id !== undefined)
+    .map(pick => ({ groupId: String(pick.group_id), id: String(pick[idKey]) }));
+
+function toPastChoice(item: Record<string, any>): PastChoice {
+  const itemId = item.menu_item_id ?? item.item_id;
+  return {
+    itemId: itemId === undefined ? undefined : String(itemId),
+    variants: toPicks(item.variants, 'variation_id'),
+    addons: toPicks(item.addons, 'addon_id'),
+  };
+}
 
 export function toFoodOrder(order: Record<string, any>): LiveOrder {
   const reorder = (order.actions ?? []).find((action: any) => action?.reorderMeta?.orderItems?.length);
   const named = (reorder?.reorderMeta.orderItems ?? []).filter((item: any) => item.name);
   const items = named.length
-    ? named.map((item: any) => ({ name: String(item.name), quantity: Number(item.quantity) || 1 }))
+    ? named.map((item: any) => ({ name: String(item.name), quantity: Number(item.quantity) || 1, choice: toPastChoice(item) }))
     : [{ name: String(order.orderedItems || 'Food order'), quantity: 1 }];
   return {
     id: `food-${order.orderId}`,
     category: 'Food',
     store: String(order.restaurantName ?? 'Swiggy Food'),
+    storeId: order.restaurantId === undefined ? undefined : String(order.restaurantId),
     area: order.restaurantAreaName,
     orderedAt: String(order.orderedTime ?? ''),
     total: toAmount(order.orderTotal),

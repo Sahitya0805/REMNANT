@@ -57,10 +57,10 @@ export const INITIAL_ORDER_MEMORIES: OrderMemory[] = [
     category: 'Food',
     date: '2025-11-14',
     time: '18:30',
-    totalAmount: 1450,
+    totalAmount: 770,
     items: [
-      { name: 'Belgian Truffle Cake 1kg', price: 1250, quantity: 1, categoryTag: 'Desserts' },
-      { name: 'Birthday Candle Set & Sparklers', price: 200, quantity: 1, categoryTag: 'Accessories' }
+      { name: 'Belgian Truffle Cake 500g', price: 650, quantity: 1, categoryTag: 'Desserts' },
+      { name: 'Birthday Candle Set & Sparklers', price: 120, quantity: 1, categoryTag: 'Accessories' }
     ],
     mood: 'Festive & Loving ❤️',
     weather: 'Pleasant Evening 🌆',
@@ -71,7 +71,7 @@ export const INITIAL_ORDER_MEMORIES: OrderMemory[] = [
     nutritionInfo: { calories: 2400, protein: '20g', isHealthy: false },
     rating: 5,
     notes: 'Mom loved the silkiness of the chocolate truffle.',
-    storyNarrative: 'Family milestone moment. You ordered a 1kg Belgian Truffle cake for Mom\'s 50th birthday dinner.',
+    storyNarrative: 'Family milestone moment. You ordered a Belgian Truffle cake for Mom\'s 50th birthday dinner.',
     vectorTags: ['cake', 'smoor', 'chocolate', 'mom birthday', 'family', 'celebration', 'dessert', 'jayanagar'],
     pinnedCapsule: true
   },

@@ -30,7 +30,7 @@ export const SwiggyBuildersClubModal: React.FC<SwiggyBuildersClubModalProps> = (
         <div className="space-y-3">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-[var(--accent-color)]/30 bg-[var(--accent-color)]/10 text-xs font-mono-meta text-[var(--accent-color)] font-bold uppercase tracking-widest">
             <Sparkles className="w-3.5 h-3.5" />
-            <span>SWIGGY BUILDERS CLUB OFFICIAL SUBMISSION '26</span>
+            <span>BUILT FOR SWIGGY BUILDERS CLUB '26</span>
           </div>
 
           <h2 className="text-4xl md:text-5xl font-extrabold tracking-tight font-logo uppercase">
@@ -67,10 +67,10 @@ export const SwiggyBuildersClubModal: React.FC<SwiggyBuildersClubModalProps> = (
             </div>
             <div className="space-y-2 text-xs font-mono-meta text-[var(--text-secondary)]">
               <div className="p-2 rounded bg-[var(--bg-surface)] border border-[var(--border-color)]">
-                <span className="text-[var(--accent-color)] font-bold">Live now:</span> Swiggy login, with recent Food and Instamart orders.
+                <span className="text-[var(--accent-color)] font-bold">Live now:</span> Swiggy login, recent Food and Instamart orders, and ordering a past meal again.
               </div>
               <div className="p-2 rounded bg-[var(--bg-surface)] border border-[var(--border-color)]">
-                <span className="text-[var(--accent-color)] font-bold">Planned:</span> Reordering, with a clear confirmation before anything is placed.
+                <span className="text-[var(--accent-color)] font-bold">Planned:</span> Booking a remembered table again through Dineout.
               </div>
             </div>
           </div>
@@ -93,8 +93,8 @@ export const SwiggyBuildersClubModal: React.FC<SwiggyBuildersClubModalProps> = (
 
             <div className="p-5 rounded-2xl bg-[var(--bg-primary)] border border-[var(--border-color)] space-y-2">
               <HeartHandshake className="w-5 h-5 text-[var(--accent-color)]" />
-              <h4 className="font-bold text-xs font-mono-meta text-[var(--text-primary)]">REORDER (PLANNED)</h4>
-              <p className="text-xs text-[var(--text-secondary)]">The button is a preview today and places no order.</p>
+              <h4 className="font-bold text-xs font-mono-meta text-[var(--text-primary)]">RELIVE</h4>
+              <p className="text-xs text-[var(--text-secondary)]">Finds a past meal, fills in what's gone, and orders only after you confirm the bill.</p>
             </div>
 
             <div className="p-5 rounded-2xl bg-[var(--bg-primary)] border border-[var(--border-color)] space-y-2">

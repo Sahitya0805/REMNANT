@@ -1,17 +1,18 @@
 import React, { useState } from 'react';
 import type { OrderMemory, AgentChatMessage } from '../types/memory';
 import { MemoryReasonerAgent } from '../ai/memoryReasoner';
+import { wantsToRelive } from '../ai/relive';
 import { Send, RotateCcw } from 'lucide-react';
 
 interface AgentCopilotViewProps {
   memories: OrderMemory[];
-  onReorder: (mem: OrderMemory) => void;
+  onRelive: (mem: OrderMemory) => void;
   initialQuery?: string;
 }
 
 export const AgentCopilotView: React.FC<AgentCopilotViewProps> = ({
   memories,
-  onReorder,
+  onRelive,
   initialQuery = ''
 }) => {
   const [messages, setMessages] = useState<AgentChatMessage[]>([
@@ -38,7 +39,10 @@ export const AgentCopilotView: React.FC<AgentCopilotViewProps> = ({
 
     setMessages(prev => [...prev, userMsg]);
     setInputText('');
-    setMessages(prev => [...prev, MemoryReasonerAgent.processUserQuery(query, memories)]);
+    const answer = MemoryReasonerAgent.processUserQuery(query, memories);
+    setMessages(prev => [...prev, answer]);
+    // Opening it only looks things up. Nothing is ordered until the bill is confirmed.
+    if (answer.foundExactly && wantsToRelive(query)) onRelive(answer.attachedMemories![0]);
   };
 
   return (
@@ -49,7 +53,7 @@ export const AgentCopilotView: React.FC<AgentCopilotViewProps> = ({
           Recall
         </h2>
         <p className="text-xs font-mono-meta text-[var(--text-secondary)] mt-1">
-          Search your orders by dish, restaurant, month or occasion
+          Search your orders, or say "order what we had on Mom's birthday"
         </p>
       </div>
 
@@ -85,11 +89,11 @@ export const AgentCopilotView: React.FC<AgentCopilotViewProps> = ({
                         <div className="flex items-center justify-between pt-2 border-t border-[var(--border-color)]">
                           <span className="text-xs font-mono-meta text-[var(--accent-color)]">{mem.date.toUpperCase()}</span>
                           <button
-                            onClick={() => onReorder(mem)}
+                            onClick={() => onRelive(mem)}
                             className="px-3 py-1 bg-[var(--accent-color)] hover:bg-[var(--accent-hover)] text-white font-medium rounded-xl text-xs flex items-center gap-1 transition-all"
                           >
                             <RotateCcw className="w-3 h-3" />
-                            <span>Reorder</span>
+                            <span>Relive</span>
                           </button>
                         </div>
                       </div>

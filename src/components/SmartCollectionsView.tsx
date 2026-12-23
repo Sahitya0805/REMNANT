@@ -5,13 +5,13 @@ import { Bookmark, Pin, RotateCcw } from 'lucide-react';
 interface SmartCollectionsViewProps {
   memories: OrderMemory[];
   onSelectMemory: (mem: OrderMemory) => void;
-  onReorder: (mem: OrderMemory) => void;
+  onRelive: (mem: OrderMemory) => void;
 }
 
 export const SmartCollectionsView: React.FC<SmartCollectionsViewProps> = ({
   memories,
   onSelectMemory,
-  onReorder
+  onRelive
 }) => {
   const [capsules] = useState<MemoryCapsule[]>([
     {
@@ -116,10 +116,10 @@ export const SmartCollectionsView: React.FC<SmartCollectionsViewProps> = ({
                       <div className="text-slate-400 text-[10px]">{mem.date} • ₹{mem.totalAmount}</div>
                     </div>
                     <button
-                      onClick={() => onReorder(mem)}
+                      onClick={() => onRelive(mem)}
                       className="px-3 py-1.5 bg-pink-600 hover:bg-pink-500 text-white rounded-xl text-xs font-semibold flex items-center gap-1 transition-all"
                     >
-                      <RotateCcw className="w-3.5 h-3.5" /> Reorder
+                      <RotateCcw className="w-3.5 h-3.5" /> Relive
                     </button>
                   </div>
                 )}
@@ -180,11 +180,11 @@ export const SmartCollectionsView: React.FC<SmartCollectionsViewProps> = ({
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
-                    onReorder(mem);
+                    onRelive(mem);
                   }}
                   className="px-3 py-1.5 bg-purple-600 hover:bg-purple-500 text-white rounded-xl text-xs font-semibold transition-all flex items-center gap-1"
                 >
-                  <RotateCcw className="w-3.5 h-3.5" /> Reorder
+                  <RotateCcw className="w-3.5 h-3.5" /> Relive
                 </button>
               </div>
             </div>

@@ -52,11 +52,11 @@ export const Header: React.FC<HeaderProps> = ({
               </h1>
             </div>
 
-            {/* Official Swiggy Builders Club Badge */}
+            {/* Builders Club badge */}
             <button
               onClick={() => setIsBuildersClubModalOpen(true)}
               className="hidden lg:flex items-center gap-1.5 px-3 py-1 rounded-full border border-[var(--accent-color)]/30 bg-[var(--accent-color)]/10 text-[11px] font-mono-meta text-[var(--accent-color)] font-bold hover:border-[var(--accent-color)] transition-all cursor-pointer"
-              title="View Swiggy Builders Club Official Pitch Deck"
+              title="View the REMNANT pitch deck"
             >
               <Sparkles className="w-3 h-3" />
               <span>BUILDERS CLUB '26</span>

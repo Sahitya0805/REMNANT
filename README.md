@@ -24,7 +24,7 @@ People don't remember restaurant names or receipt numbers — they remember mome
 - **Signature Orange Memory Thread**: Interactive canvas thread following cursor movements to stitch memories together.
 - **Live Swiggy orders**: Log in on Swiggy's own page to see your 15 latest Food orders and the last 15 days of Instamart. Swiggy MCP has no Dineout booking history.
 - **Saved memories**: Save an order with an occasion, people, a note and a photo. Saved orders stay in this browser (IndexedDB) after Swiggy stops returning them, until the user deletes them.
-- **Reorder (preview only)**: The button doesn't place orders yet.
+- **Relive**: Ask to "order what we had on Mom's birthday". REMNANT finds the order, checks what is available now, looks for an open restaurant or Instamart for anything missing, and shows Swiggy's bill. Nothing is ordered until the user picks a payment method and confirms. Food orders are limited to ₹1000 by Swiggy. Sample orders use a practice run that never contacts Swiggy.
 
 ---
 
@@ -57,7 +57,7 @@ npm run build
 
 ### Swiggy login
 
-The functions in `api/` run the OAuth login and read orders, so tokens stay in HttpOnly cookies and never reach page scripts. `npm run dev` serves only the frontend; run `npx vercel dev` to include the functions.
+The functions in `api/` run the OAuth login, read orders and place confirmed ones, so tokens stay in HttpOnly cookies and never reach page scripts. `npm run dev` serves only the frontend; run `npx vercel dev` to include the functions.
 
 Swiggy only accepts the exact redirect URI `https://remnant-teal.vercel.app/callback` (or localhost), so login doesn't work on Vercel preview URLs. Email builders@swiggy.in before changing the domain.
 
