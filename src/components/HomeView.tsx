@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { CalendarPlus } from 'lucide-react';
 import { dishFor } from '../stage/dishFor';
 import type { OrderMemory } from '../types/memory';
+import { photosOf } from '../utils/photo';
 import { BlowButton } from './BlowButton';
 import { headingFor } from '../utils/heading';
 import { downloadReminder, nextOccasion, repeatsOnDate, type Upcoming } from '../utils/occasions';
@@ -77,7 +78,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ memories, current, keptIds, 
         <p>{line}</p>
         <div className="home-links">
           <button onClick={() => onOpen(current)} className="link">{keptIds.has(current.id) ? 'See the memory' : 'Save this memory'}</button>
-          {!current.photo && dishFor(current) === 'cake' && <BlowButton key={current.id} onBlow={onBlow} />}
+          {!photosOf(current).photo && dishFor(current) === 'cake' && <BlowButton key={current.id} onBlow={onBlow} />}
         </div>
       </div>
       <button onClick={() => onRelive(current)} className="line-action">{current.category === 'Dineout' ? 'Book again' : 'Order again'}</button>

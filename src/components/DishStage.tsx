@@ -66,7 +66,7 @@ export const DishStage: React.FC<DishStageProps> = ({ items, index, mode, onGo, 
   return (
     <div aria-hidden="true" className={`stage stage-${mode}`}>
       {isPlain
-        ? current && <img src={current.photo ?? dishPicture(current.dish)} alt="" className={current.photo ? 'stage-plain is-photo' : 'stage-plain'} />
+        ? current && <img src={current.photo ?? dishPicture(current.dish)} crossOrigin={current.photo ? 'anonymous' : undefined} alt="" className={current.photo ? 'stage-plain is-photo' : 'stage-plain'} />
         : <canvas ref={canvas} />}
     </div>
   );

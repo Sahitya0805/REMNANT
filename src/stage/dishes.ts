@@ -65,5 +65,8 @@ export const DISHES: Record<DishName, Dish> = {
 /** The person's own photo, shown inside the circle instead of a dish. It has no shadow. */
 export const PHOTO_STAND: Stand = [0.75, 0.2, 0, 0];
 
+/** Where the second dish sits, compared to the size of the first one's circle. */
+export const SIDE = { x: 0.66, y: 0.72, radius: 0.4 };
+
 /** The small cut-out used in lists. */
 export const dishPicture = (dish: DishName) => `/dishes/${dish}.webp`;

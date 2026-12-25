@@ -1,8 +1,7 @@
 import React from 'react';
 import type { OrderMemory } from '../types/memory';
-import { dishFor } from '../stage/dishFor';
-import { dishPicture } from '../stage/dishes';
 import { headingFor } from '../utils/heading';
+import { DishPhoto } from './DishPhoto';
 
 interface MemoryRowProps {
   memory: OrderMemory;
@@ -18,7 +17,7 @@ export const MemoryRow: React.FC<MemoryRowProps> = ({ memory, forTable, onShow, 
   return (
     <li className="row">
       <button onClick={() => onShow(memory)} className="row-main">
-        <img src={memory.photo ?? dishPicture(dishFor(memory))} alt="" width={72} height={72} loading="lazy" className={memory.photo ? 'is-photo' : ''} />
+        <DishPhoto memory={memory} size={72} />
         <span>
           <b>{title}</b>
           <span className="row-line">{line}</span>

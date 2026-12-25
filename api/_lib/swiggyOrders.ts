@@ -1,4 +1,5 @@
 import type { PastChoice } from '../../src/types/relive.js';
+import { plainName, splitItems } from './items.js';
 import { isAuthError, SwiggyAuthError, withServer } from './mcp.js';
 
 /** The only order fields sent to the browser. Addresses, phone numbers and payment details are left out. */
@@ -34,8 +35,8 @@ export function toFoodOrder(order: Record<string, any>): LiveOrder {
   const reorder = (order.actions ?? []).find((action: any) => action?.reorderMeta?.orderItems?.length);
   const named = (reorder?.reorderMeta.orderItems ?? []).filter((item: any) => item.name);
   const items = named.length
-    ? named.map((item: any) => ({ name: String(item.name), quantity: Number(item.quantity) || 1, choice: toPastChoice(item) }))
-    : [{ name: String(order.orderedItems || 'Food order'), quantity: 1 }];
+    ? named.map((item: any) => ({ name: plainName(String(item.name)), quantity: Number(item.quantity) || 1, choice: toPastChoice(item) }))
+    : splitItems(String(order.orderedItems || 'Food order'));
   return {
     id: `food-${order.orderId}`,
     category: 'Food',

@@ -1,4 +1,5 @@
 import type { BasketLine, PastChoice, WantedItem } from '../../src/types/relive.js';
+import { photoUrl } from './items.js';
 
 const FILLER = new Set(['with', 'and', 'the', 'of', 'in', 'a', 'pack', 'set', 'fresh']);
 const SIZE = /^\d+(\.\d+)?(g|gm|gms|kg|ml|l|ltr|pc|pcs)$/;
@@ -139,6 +140,7 @@ export function toFoodLine(wanted: WantedItem, rows: Record<string, any>[], vegO
     quantity: wanted.quantity,
     price: picked.price,
     isVeg: item.isVeg === undefined ? undefined : Number(item.isVeg) > 0,
+    image: photoUrl(item.imageUrl) ?? undefined,
     options: picked.options,
     same: Boolean(exact || sameName(wanted.name, item.name)) && picked.sameAsBefore,
     cart: { menu_item_id: String(item.menu_item_id), quantity: wanted.quantity, ...picked.cart },
@@ -171,6 +173,7 @@ export function toInstamartLine(wanted: WantedItem, products: Record<string, any
     maxQuantity: Number(item.maxQuantity) || undefined,
     isVeg: vegMark(item.vegClassifier),
     price: Number(item.price?.offerPrice) || Number(item.price?.mrp) || undefined,
+    image: photoUrl(item.imageUrl) ?? undefined,
     options: item.quantityDescription ? [String(item.quantityDescription)] : [],
     same: sameName(wanted.name, item.name) && quantity === wanted.quantity,
     cart: { spinId: String(item.spinId), skuId: String(item.skuId), quantity },

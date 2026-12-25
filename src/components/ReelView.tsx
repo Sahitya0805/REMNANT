@@ -5,6 +5,7 @@ import { playBeat, Sound } from '../stage/sound';
 import type { OrderMemory } from '../types/memory';
 import { monthYear } from '../utils/dates';
 import { download } from '../utils/download';
+import { photosOf } from '../utils/photo';
 import { headingFor } from '../utils/heading';
 
 export interface Reel {
@@ -70,7 +71,7 @@ export const ReelView: React.FC<{ reel: Reel; onClose: () => void }> = ({ reel, 
     const film = canvas.current!;
     const pen = film.getContext('2d', { alpha: false })!;
     const meals = highlights(reel.memories);
-    const items = meals.map(memory => ({ dish: dishFor(memory), photo: memory.photo }));
+    const items = meals.map(memory => ({ dish: dishFor(memory), ...photosOf(memory) }));
     const seconds = OPENING + meals.length * EACH + ENDING;
     const endsAt = seconds - ENDING;
     let isGone = false;

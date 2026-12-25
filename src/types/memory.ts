@@ -9,6 +9,8 @@ export interface OrderItem {
   categoryTag?: string;
   /** The exact size and extras, when Swiggy returned them. */
   choice?: PastChoice;
+  /** The address of Swiggy's own photo of it. */
+  image?: string;
 }
 
 export interface OrderMemory {

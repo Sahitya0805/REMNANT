@@ -11,8 +11,8 @@ const WORDS: [DishName, RegExp][] = [
   ['taco', /taco|burrito|quesadilla|nacho|\broll\b|wrap|shawarma|kathi|frankie/i],
   ['ramen', /ramen|noodle|chow ?mein|pho\b|hakka|maggi|pasta|spaghetti|udon|laksa|thukpa|soup/i],
   ['biryani', /biryani|biriyani|pulao|fried rice|\brice\b|khichdi/i],
-  ['dosa', /dosa|uttapam|idli|vada|appam/i],
-  ['sweets', /ladd?oo?|ladd?u|jamun|barfi|burfi|katli|jalebi|rasgulla|rasmalai|halwa|mithai|sweet box|peda\b/i],
+  ['dosa', /dosa|\brava\b|uttapam|idli|vada|appam/i],
+  ['sweets', /ladd?oo?|ladd?u|jamu?n\b|jamoo?n\b|barfi|burfi|katli|jalebi|rasgulla|rasmalai|halwa|mithai|sweet box|peda\b/i],
   ['coffee', /coffee|latte|cappuccino|espresso|mocha|americano|\btea\b|chai|cold brew|croissant/i],
   ['smoothie', /smoothie|shake|juice|lassi|falooda|boba|frappe|cola|coke|pepsi|sprite|soda|mojito|lemonade/i],
 ];

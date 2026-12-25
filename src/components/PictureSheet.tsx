@@ -6,6 +6,7 @@ import { drawPicture, type PictureWords } from '../utils/picture';
 export interface PictureRequest extends PictureWords {
   dish: DishName;
   photo?: string;
+  side?: string;
 }
 
 /** Shows the picture first, so nobody shares something they haven't seen. */
@@ -16,7 +17,7 @@ export const PictureSheet: React.FC<{ picture: PictureRequest; onClose: () => vo
   useEffect(() => {
     let url: string | undefined;
     let isCurrent = true;
-    drawPicture(picture.dish, picture.photo, picture)
+    drawPicture(picture.dish, picture, picture)
       .then(blob => {
         if (!isCurrent) return;
         url = URL.createObjectURL(blob);

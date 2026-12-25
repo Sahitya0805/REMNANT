@@ -1,15 +1,23 @@
-import { DISHES, Effect, PHOTO_STAND } from './dishes';
+import { loadImage } from '../utils/photo';
+import { DISHES, Effect, PHOTO_STAND, SIDE } from './dishes';
 import type { DishName } from './dishFor';
 import { createBurst, createSprites } from './pieces';
 import { FRAGMENT, VERTEX } from './shader';
 import { Sound } from './sound';
-import { createWheel, SHEET_ROWS } from './wheel';
+import { createWheel, DISH_ROWS, PHOTO_CELLS, SHEET_ROWS, cellFor } from './wheel';
 
 export interface StageItem {
   dish: DishName;
-  /** The person's own photo, shown in the circle instead of the dish. */
+  /** A photo shown in the circle instead of the dish: the person's own, or Swiggy's of what they had. */
   photo?: string;
+  /** A second photo, in a small circle beside it. */
+  side?: string;
+  /** Its photo is still being looked for, so the circle stays empty. */
+  isWaiting?: boolean;
 }
+
+const isSameItem = (a: StageItem | undefined, b: StageItem | undefined) =>
+  a?.dish === b?.dish && a?.photo === b?.photo && a?.side === b?.side && Boolean(a?.isWaiting) === Boolean(b?.isWaiting);
 
 interface StageOptions {
   /** Draw single pictures instead of moving ones. */
@@ -46,16 +54,10 @@ const WHITE = [1, 1, 1];
 const ORANGE = [1, 0.3216, 0];
 /** Each picture takes about 20 MB of graphics memory, so only the last few stay. */
 const KEEP_PICTURES = 5;
+const WHEEL_CELL = 400;
 
 const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value));
 const smooth = (value: number) => value * value * (3 - 2 * value);
-
-const loadImage = (url: string) => new Promise<HTMLImageElement>((resolve, reject) => {
-  const image = new Image();
-  image.onload = () => resolve(image);
-  image.onerror = () => reject(new Error(`${url} didn't load`));
-  image.src = url;
-});
 
 export function createDishStage(canvas: HTMLCanvasElement, { isStill, onGo, onDrift, size: fixedSize, onFrame }: StageOptions): DishStage {
   const context = canvas.getContext('webgl2', { alpha: false, antialias: false });
@@ -108,6 +110,7 @@ export function createDishStage(canvas: HTMLCanvasElement, { isStill, onGo, onDr
   const nothing = texture(null);
   let ingredients = nothing;
   let sheet: WebGLTexture | null = null;
+  let wheelPlace = 0;
 
   let items: StageItem[] = [];
   let shape: Shape = 'wide';
@@ -161,31 +164,42 @@ export function createDishStage(canvas: HTMLCanvasElement, { isStill, onGo, onDr
   // ---- Pictures ----
 
   const pictures = new Map<string, Picture | 'loading'>();
-  const keyOf = (item: StageItem) => `${shape}:${item.photo ?? item.dish}`;
+  const keyOf = (item: StageItem) => `${shape}:${item.photo ? `${item.photo} ${item.side ?? ''}` : item.isWaiting ? 'waiting' : item.dish}`;
 
   /** Puts the photo in a circle, in the same frame the dishes use. */
-  const framePhoto = async (photo: string, to: Shape) => {
-    const image = await loadImage(photo);
+  const framePhoto = async (photo: string, side: string | undefined, to: Shape) => {
+    const [image, second] = await Promise.all([loadImage(photo), side ? loadImage(side).catch(() => null) : null]);
     const [w, h] = to === 'wide' ? [2200, 1375] : [900, 1600];
     const middle = [w / 2, h * (to === 'wide' ? 0.425 : 0.455)];
     const radius = to === 'wide' ? h * 0.3 : Math.min(w, h * (width / height)) * 0.36;
-    const draw = (paint: (pen: CanvasRenderingContext2D) => void) => {
+    const draw = (paint: (pen: CanvasRenderingContext2D, image: HTMLImageElement, x: number, y: number, size: number) => void) => {
       const sheet = document.createElement('canvas');
       sheet.width = w;
       sheet.height = h;
       const pen = sheet.getContext('2d')!;
       pen.fillStyle = 'rgb(128 0 0)';
       pen.fillRect(0, 0, w, h);
+      pen.save();
       pen.beginPath();
       pen.arc(middle[0], middle[1], radius, 0, Math.PI * 2);
-      paint(pen);
+      paint(pen, image, middle[0], middle[1], radius);
+      pen.restore();
+      if (second) {
+        const [x, y] = [middle[0] + radius * SIDE.x, middle[1] + radius * SIDE.y];
+        pen.beginPath();
+        pen.arc(x, y, radius * (SIDE.radius + 0.05), 0, Math.PI * 2);
+        pen.fill();
+        pen.beginPath();
+        pen.arc(x, y, radius * SIDE.radius, 0, Math.PI * 2);
+        paint(pen, second, x, y, radius * SIDE.radius);
+      }
       return sheet;
     };
-    const colour = draw(pen => {
+    const colour = draw((pen, shown, x, y, size) => {
       pen.clip();
-      const scale = (radius * 2) / Math.min(image.naturalWidth, image.naturalHeight);
-      const [iw, ih] = [image.naturalWidth * scale, image.naturalHeight * scale];
-      pen.drawImage(image, middle[0] - iw / 2, middle[1] - ih / 2, iw, ih);
+      const scale = (size * 2) / Math.min(shown.naturalWidth, shown.naturalHeight);
+      const [iw, ih] = [shown.naturalWidth * scale, shown.naturalHeight * scale];
+      pen.drawImage(shown, x - iw / 2, y - ih / 2, iw, ih);
     });
     const map = draw(pen => {
       pen.fillStyle = 'rgb(128 255 0)';
@@ -196,12 +210,12 @@ export function createDishStage(canvas: HTMLCanvasElement, { isStill, onGo, onDr
 
   const load = async (item: StageItem) => {
     const key = keyOf(item);
-    if (pictures.has(key)) return;
+    if (pictures.has(key) || (item.isWaiting && !item.photo)) return;
     pictures.set(key, 'loading');
     const to = shape;
     try {
       const [colour, map] = item.photo
-        ? await framePhoto(item.photo, to)
+        ? await framePhoto(item.photo, item.side, to)
         : await Promise.all([loadImage(`/dishes/${item.dish}-${to}.jpg`), loadImage(`/dishes/${item.dish}-${to}-m.webp`)]);
       if (isGone) return;
       pictures.set(key, { colour: texture(colour), map: texture(map), size: [colour.width, colour.height], readyAt: time, usedAt: time });
@@ -211,6 +225,10 @@ export function createDishStage(canvas: HTMLCanvasElement, { isStill, onGo, onDr
       // The circle still shows. The next visit tries again.
       pictures.delete(key);
       console.warn(error);
+      if (!item.photo || isGone) return;
+      // The dish it looks most like is better than an empty circle.
+      items = items.map(other => (other.photo === item.photo ? { dish: other.dish } : other));
+      void loadAround();
     }
   };
 
@@ -227,6 +245,45 @@ export function createDishStage(canvas: HTMLCanvasElement, { isStill, onGo, onDr
 
   const itemAt = (index: number): StageItem | undefined => (standIn?.at === index ? standIn.item : items[index]);
   const colourAt = (index: number) => ((Math.abs(index) % 2 === 0) !== isFlipped ? WHITE : ORANGE);
+
+  /** Swiggy's photos, round, for the wheel. The oldest makes room when there are too many. */
+  const wheelPhotos: string[] = [];
+  const addToWheel = async (photo: string) => {
+    if (!sheet || wheelPhotos.includes(photo)) return;
+    const place = wheelPhotos.length < PHOTO_CELLS ? wheelPhotos.length : wheelPlace++ % PHOTO_CELLS;
+    wheelPhotos[place] = photo;
+    try {
+      const image = await loadImage(photo);
+      const round = document.createElement('canvas');
+      round.width = WHEEL_CELL;
+      round.height = WHEEL_CELL;
+      const pen = round.getContext('2d')!;
+      pen.beginPath();
+      pen.arc(WHEEL_CELL / 2, WHEEL_CELL / 2, WHEEL_CELL * 0.46, 0, Math.PI * 2);
+      pen.clip();
+      const scale = (WHEEL_CELL * 0.92) / Math.min(image.naturalWidth, image.naturalHeight);
+      const [w, h] = [image.naturalWidth * scale, image.naturalHeight * scale];
+      pen.drawImage(image, (WHEEL_CELL - w) / 2, (WHEEL_CELL - h) / 2, w, h);
+      if (isGone || !sheet || wheelPhotos[place] !== photo) return;
+      gl.activeTexture(gl.TEXTURE7);
+      gl.bindTexture(gl.TEXTURE_2D, sheet);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, (place % 4) * WHEEL_CELL, (DISH_ROWS + Math.floor(place / 4)) * WHEEL_CELL, gl.RGBA, gl.UNSIGNED_BYTE, round);
+      gl.generateMipmap(gl.TEXTURE_2D);
+    } catch (error) {
+      console.warn(error);
+      if (wheelPhotos[place] === photo) wheelPhotos[place] = '';
+    }
+  };
+  const fillWheel = async () => {
+    for (const photo of new Set(items.flatMap(item => (item.photo ? [item.photo] : [])))) {
+      if (isGone || wheelPhotos.filter(Boolean).length >= PHOTO_CELLS) return;
+      await addToWheel(photo);
+    }
+  };
+  const wheelCell = (item: StageItem) => {
+    const place = item.photo ? wheelPhotos.indexOf(item.photo) : -1;
+    return place >= 0 ? DISH_ROWS * 4 + place : cellFor(item.dish);
+  };
 
   const loadAround = async () => {
     const wanted = [goal, goal + 1, goal - 1].flatMap(index => (items[index] ? [items[index]] : []));
@@ -558,7 +615,15 @@ export function createDishStage(canvas: HTMLCanvasElement, { isStill, onGo, onDr
   // Only the wheel needs this one, so it comes last.
   if (!isStill && !fixedSize) {
     setTimeout(() => {
-      loadImage('/dishes/all.webp').then(image => { if (!isGone) sheet = texture(image); }).catch(error => console.warn(error));
+      loadImage('/dishes/all.webp').then(image => {
+        if (isGone) return;
+        const all = document.createElement('canvas');
+        all.width = WHEEL_CELL * 4;
+        all.height = WHEEL_CELL * SHEET_ROWS;
+        all.getContext('2d')!.drawImage(image, 0, 0);
+        sheet = texture(all);
+        void fillWheel();
+      }).catch(error => console.warn(error));
     }, 2500);
   }
   if (fixedSize) resize();
@@ -568,15 +633,25 @@ export function createDishStage(canvas: HTMLCanvasElement, { isStill, onGo, onDr
     show(next, index) {
       const before = itemAt(Math.round(clamp(position, 0, Math.max(0, items.length - 1))));
       const isFirst = items.length === 0;
-      const isSameList = next.length === items.length && next.every((item, i) => item.dish === items[i].dish && item.photo === items[i].photo);
+      const isSameList = next.length === items.length && next.every((item, i) => isSameItem(item, items[i]));
       if (isSameList && index === goal) return;
+      if (!isFirst && index === goal && next.length === items.length && next.every((item, i) => item.dish === items[i].dish)) {
+        // Only photos came in, so they appear in place.
+        items = next;
+        void loadAround();
+        void fillWheel();
+        settle();
+        return;
+      }
       const from = Math.round(position);
       items = next;
       const isWheel = willSpin && !isFirst && sheet !== null;
       willSpin = false;
       if (isWheel && before) {
         const colour = colourAt(from);
-        wheel = createWheel(next.map(item => item.dish), next[index].dish, before.photo ? null : before.dish, Sound.tick);
+        // The pick may not be in the wheel's pictures yet. It has until the wheel stops.
+        if (next[index].photo) void addToWheel(next[index].photo);
+        wheel = createWheel(next.map(wheelCell), wheelCell(next[index]), wheelCell(before), Sound.tick);
         position = index;
         speed = 0;
         standIn = null;
@@ -584,7 +659,7 @@ export function createDishStage(canvas: HTMLCanvasElement, { isStill, onGo, onDr
         if (colourAt(index) !== colour) isFlipped = !isFlipped;
       } else if (isFirst || !before) position = index;
       else if (!isSameList || Math.abs(index - from) > 1) {
-        const isSamePicture = before.dish === next[index]?.dish && before.photo === next[index]?.photo;
+        const isSamePicture = isSameItem(before, next[index]);
         const colour = colourAt(from);
         // Slide in from the side the new one is on, or stay put when a refresh only moved it.
         const place = isSamePicture ? index : index + (index >= from && index > 0 ? -1 : 1);

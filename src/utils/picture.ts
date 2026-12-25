@@ -1,5 +1,6 @@
-import { DISHES } from '../stage/dishes';
+import { DISHES, SIDE } from '../stage/dishes';
 import type { DishName } from '../stage/dishFor';
+import { loadImage } from './photo';
 
 /** The size of a story on a phone. The tall dish pictures have the same shape. */
 const WIDTH = 1080;
@@ -11,13 +12,6 @@ export interface PictureWords {
   title: string;
   lines: string[];
 }
-
-const loadImage = (url: string) => new Promise<HTMLImageElement>((resolve, reject) => {
-  const image = new Image();
-  image.onload = () => resolve(image);
-  image.onerror = () => reject(new Error(`${url} didn't load`));
-  image.src = url;
-});
 
 const sheet = (width: number, height: number) => {
   const canvas = document.createElement('canvas');
@@ -54,7 +48,7 @@ function wrap(pen: CanvasRenderingContext2D, words: string, most: number): strin
 }
 
 /** Draws a memory the way the home screen shows it, as a picture to send to someone. */
-export async function drawPicture(dish: DishName, photo: string | undefined, { title, lines }: PictureWords): Promise<Blob> {
+export async function drawPicture(dish: DishName, { photo, side }: { photo?: string; side?: string }, { title, lines }: PictureWords): Promise<Blob> {
   const { canvas, pen } = sheet(WIDTH, HEIGHT);
   const middle = [WIDTH / 2, HEIGHT * 0.41];
   const radius = WIDTH * 0.43;
@@ -69,15 +63,26 @@ export async function drawPicture(dish: DishName, photo: string | undefined, { t
   pen.fill();
 
   if (photo) {
-    const image = await loadImage(photo);
-    const scale = (radius * 1.88) / Math.min(image.naturalWidth, image.naturalHeight);
-    const [w, h] = [image.naturalWidth * scale, image.naturalHeight * scale];
-    pen.save();
-    pen.beginPath();
-    pen.arc(middle[0], middle[1], radius * 0.94, 0, Math.PI * 2);
-    pen.clip();
-    pen.drawImage(image, middle[0] - w / 2, middle[1] - h / 2, w, h);
-    pen.restore();
+    const inCircle = async (url: string, x: number, y: number, size: number) => {
+      const image = await loadImage(url);
+      const scale = (size * 2) / Math.min(image.naturalWidth, image.naturalHeight);
+      const [w, h] = [image.naturalWidth * scale, image.naturalHeight * scale];
+      pen.save();
+      pen.beginPath();
+      pen.arc(x, y, size, 0, Math.PI * 2);
+      pen.clip();
+      pen.drawImage(image, x - w / 2, y - h / 2, w, h);
+      pen.restore();
+    };
+    await inCircle(photo, middle[0], middle[1], radius * 0.94);
+    if (side) {
+      const [x, y] = [middle[0] + radius * SIDE.x, middle[1] + radius * SIDE.y];
+      pen.beginPath();
+      pen.arc(x, y, radius * (SIDE.radius + 0.04), 0, Math.PI * 2);
+      pen.fillStyle = '#fff';
+      pen.fill();
+      await inCircle(side, x, y, radius * SIDE.radius);
+    }
   } else {
     const { tall: [floor, , , shadow], pieces, spots } = DISHES[dish];
     const [plate, loose] = await Promise.all([cutOut(dish), loadImage('/dishes/ingredients.webp')]);

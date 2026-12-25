@@ -2,8 +2,9 @@ import React, { useState } from 'react';
 import { isLateNight } from '../ai/semanticSearch';
 import { TimelineGenerator } from '../ai/timelineGenerator';
 import { dishFor } from '../stage/dishFor';
-import { dishPicture } from '../stage/dishes';
 import type { OrderMemory } from '../types/memory';
+import { photosOf } from '../utils/photo';
+import { DishPhoto } from './DishPhoto';
 import { headingFor } from '../utils/heading';
 import type { PictureRequest } from './PictureSheet';
 import type { Reel } from './ReelView';
@@ -61,7 +62,7 @@ export const YearView: React.FC<YearViewProps> = ({ memories, isSample, onShare,
   return (
     <div className="page detail">
       <div className="detail-picture">
-        <img src={star.photo ?? dishPicture(dishFor(star))} alt="" className={star.photo ? 'is-photo' : ''} />
+        <DishPhoto memory={star} />
       </div>
       <div className="space-y-8">
         <h1>Your {year} in meals</h1>
@@ -76,7 +77,7 @@ export const YearView: React.FC<YearViewProps> = ({ memories, isSample, onShare,
         <div className="page-lead space-y-1">{sentences.map(sentence => <p key={sentence}>{sentence}</p>)}</div>
         <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
           <button onClick={() => onPlay({ title, lines, memories: meals })} className="line-action is-inline">Play my year</button>
-          <button onClick={() => onShare({ dish: dishFor(star), photo: star.photo, title, lines })} className="link">Share as a picture</button>
+          <button onClick={() => onShare({ dish: dishFor(star), ...photosOf(star), title, lines })} className="link">Share as a picture</button>
         </div>
         <p className="text-[var(--text-secondary)]">
           {isSample ? 'Counted from sample orders.' : `Counted from the ${meals.length} on this page. Swiggy shares only your latest orders, so save the ones you want to keep counting.`}

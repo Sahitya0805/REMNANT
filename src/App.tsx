@@ -22,15 +22,15 @@ import { ReliveView } from './components/ReliveView';
 import { SwiggyLoginGate } from './components/SwiggyLoginGate';
 import { TableView } from './components/TableView';
 import { YearView } from './components/YearView';
+import { clearPhotoCache, useOrderPhotos } from './ai/photos';
 import { pickForNow } from './ai/pick';
 import { ReelView, type Reel } from './components/ReelView';
 import { downloadBackup, readBackup } from './utils/backup';
+import { photosOf } from './utils/photo';
 import { onShake } from './utils/shake';
 
 type Screen = 'home' | 'recall' | 'memories' | 'year' | 'about';
 type Session = 'loading' | 'signed_out' | 'live' | 'sample';
-
-const toStageItem = (memory: OrderMemory) => ({ dish: dishFor(memory), photo: memory.photo });
 
 /** The dishes that take turns behind the login text. */
 const LOGIN_DISHES: StageItem[] = [{ dish: 'cake' }, { dish: 'biryani' }, { dish: 'ramen' }, { dish: 'dosa' }, { dish: 'coffee' }];
@@ -76,12 +76,20 @@ export function App() {
   const keptOrders = isSample ? sampleNotes : savedOrders;
 
   // A saved order replaces Swiggy's copy, and stays after Swiggy stops returning it.
-  const memories = useMemo(() => {
+  const orders = useMemo(() => {
     const keptIds = new Set(keptOrders.map(memory => memory.id));
     const recent = isSample ? INITIAL_ORDER_MEMORIES : swiggyMemories;
     return [...customMemories, ...keptOrders, ...recent.filter(memory => !keptIds.has(memory.id))]
       .sort((a, b) => `${b.date} ${b.time}`.localeCompare(`${a.date} ${a.time}`));
   }, [customMemories, isSample, keptOrders, swiggyMemories]);
+
+  const { photos, isWaiting } = useOrderPhotos(orders, shownId ?? nextOccasion(orders)?.memory.id ?? orders[0]?.id, session === 'live');
+  const memories = useMemo(() => orders.map(memory => {
+    const found = photos[memory.id];
+    return found?.some(Boolean) && !memory.items.some(item => item.image)
+      ? { ...memory, items: memory.items.map((item, i) => (found[i] ? { ...item, image: found[i]! } : item)) }
+      : memory;
+  }), [orders, photos]);
 
   const keptIds = useMemo(
     () => new Set([...customMemories, ...keptOrders].map(memory => memory.id)),
@@ -91,7 +99,7 @@ export function App() {
   // Home opens on the next occasion if one is near, or else on the latest order.
   const shown = memories.find(memory => memory.id === shownId) ?? nextOccasion(memories)?.memory ?? memories[0];
 
-  const stageItems = useMemo(() => memories.map(toStageItem), [memories]);
+  const stageItems = memories.map((memory): StageItem => ({ dish: dishFor(memory), ...photosOf(memory), isWaiting: isWaiting(memory.id) }));
 
   /** Loads live orders. Returns false if Swiggy couldn't be reached, leaving any loaded orders in place. */
   const syncSwiggy = useCallback(async (): Promise<boolean> => {
@@ -137,6 +145,7 @@ export function App() {
 
   const handleLogout = () => {
     if (session === 'live') void logoutOfSwiggy();
+    clearPhotoCache();
     setSwiggyMemories([]);
     setSampleNotes([]);
     setShownId(null);

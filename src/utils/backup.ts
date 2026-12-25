@@ -1,5 +1,6 @@
 import type { OrderItem, OrderMemory } from '../types/memory';
 import { download } from './download';
+import { isSwiggyPhoto } from './photo';
 
 const MOST_MEMORIES = 5000;
 
@@ -9,7 +10,8 @@ export function downloadBackup(memories: OrderMemory[]): void {
 }
 
 const isText = (value: unknown): value is string => typeof value === 'string';
-const isItem = (item: OrderItem | null) => isText(item?.name) && Number.isFinite(item?.price) && Number.isInteger(item?.quantity) && item!.quantity > 0;
+const isItem = (item: OrderItem | null) => isText(item?.name) && Number.isFinite(item?.price) && Number.isInteger(item?.quantity) && item!.quantity > 0
+  && (item!.image === undefined || (isText(item!.image) && isSwiggyPhoto(item!.image)));
 
 /** Checks everything the screens rely on, because the file may be from anywhere. */
 const isMemory = (memory: OrderMemory | null): memory is OrderMemory =>

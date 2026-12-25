@@ -1,5 +1,6 @@
 import type { OrderCategory, OrderMemory } from '../types/memory';
 import type { PastChoice } from '../types/relive';
+import { titleFor } from '../utils/heading';
 import { NOT_RECORDED } from './semanticSearch';
 
 /** One order as returned by /api/orders (see api/_lib/swiggyOrders.ts). */
@@ -43,11 +44,10 @@ export function toMemory(order: LiveOrder): OrderMemory {
   const date = when ? when.toLocaleDateString('en-CA', ist) : order.orderedAt || 'Unknown date';
   const time = when ? when.toLocaleTimeString('en-GB', { ...ist, hour: '2-digit', minute: '2-digit' }) : '';
   const names = order.items.map(item => item.name);
-  const title = names.length > 1 ? `${names[0]} + ${names.length - 1} more` : names[0] ?? order.store;
 
   return {
     id: order.id,
-    title,
+    title: titleFor(order.items) || order.store,
     restaurantOrStore: order.store,
     storeId: order.storeId,
     category: order.category,

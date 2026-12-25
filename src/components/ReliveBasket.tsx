@@ -196,6 +196,7 @@ export const ReliveBasket: React.FC<ReliveBasketProps> = ({ basket, startAt, bud
               const quantity = quantities[index];
               return (
                 <li key={index} className={`flex items-start gap-3 py-3 ${quantity === 0 ? 'text-[var(--text-secondary)]' : ''}`}>
+                  {line.image && <img src={line.image} crossOrigin="anonymous" alt="" width={56} height={56} className="w-14 h-14 rounded-full object-cover" />}
                   <VegMark isVeg={line.isVeg} />
                   <div className="flex-1 min-w-0">
                     <p className="font-semibold">{line.name}</p>

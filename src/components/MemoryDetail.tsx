@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { NOT_RECORDED } from '../ai/semanticSearch';
 import { dishFor } from '../stage/dishFor';
-import { dishPicture } from '../stage/dishes';
 import type { OrderMemory } from '../types/memory';
+import { photosOf } from '../utils/photo';
+import { DishPhoto } from './DishPhoto';
 import { longDate } from '../utils/dates';
 import { headingFor } from '../utils/heading';
 import { downloadReminder } from '../utils/occasions';
@@ -50,7 +51,7 @@ export const MemoryDetail: React.FC<MemoryDetailProps> = ({ memory, isKept, isSa
       </div>
       <div className="page detail">
         <div className="detail-picture">
-          <img src={memory.photo ?? dishPicture(dishFor(memory))} alt={memory.photo ? 'Your photo of this memory' : ''} className={memory.photo ? 'is-photo' : ''} />
+          <DishPhoto memory={memory} />
         </div>
 
         <div className="space-y-8">
@@ -87,7 +88,7 @@ export const MemoryDetail: React.FC<MemoryDetailProps> = ({ memory, isKept, isSa
 
               <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
                 {memory.category === 'Food' && <button onClick={() => onTable(memory)} className="link">Book a table there</button>}
-                <button onClick={() => onShare({ dish: dishFor(memory), photo: memory.photo, title, lines: [line] })} className="link">Share as a picture</button>
+                <button onClick={() => onShare({ dish: dishFor(memory), ...photosOf(memory), title, lines: [line] })} className="link">Share as a picture</button>
                 <button onClick={() => setIsEditing(true)} className="link">{isKept ? 'Edit this memory' : 'Save this memory'}</button>
                 {isKept && !isSample && memory.festivalOrEvent && memory.category !== 'Dineout' && (
                   <button onClick={() => downloadReminder(memory)} className="link">Remind me next time</button>

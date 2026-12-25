@@ -56,6 +56,8 @@ export interface BasketLine {
   /** A guide only. The bill comes from Swiggy's cart. */
   price?: number;
   isVeg?: boolean;
+  /** Swiggy's photo of it. */
+  image?: string;
   /** Sizes and extras picked for this line. */
   options: string[];
   /** Same dish, with the same size and extras as last time. */

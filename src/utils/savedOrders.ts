@@ -1,3 +1,5 @@
+import { splitItems } from '../../api/_lib/items';
+import { titleFor } from './heading';
 import type { OrderMemory } from '../types/memory';
 
 const DB_NAME = 'remnant';
@@ -28,9 +30,18 @@ async function run<T>(mode: IDBTransactionMode, action: (store: IDBObjectStore) 
   }
 }
 
+/** Orders saved before several dishes on one line were told apart. */
+function withSplitItems(memory: OrderMemory): OrderMemory {
+  const [only, ...others] = memory.items;
+  if (!only || others.length || only.choice || !memory.id.startsWith('food-')) return memory;
+  const items = splitItems(only.name).map(item => ({ ...item, price: 0 }));
+  if (items.length === 1 && items[0].name === only.name) return memory;
+  return { ...memory, title: titleFor(items), items: items.length === 1 ? [{ ...only, ...items[0] }] : items };
+}
+
 /** Orders the user chose to keep, with their notes and photo. Stored only in this browser. */
 export const SavedOrders = {
-  all: () => run<OrderMemory[]>('readonly', store => store.getAll()),
+  all: async () => (await run<OrderMemory[]>('readonly', store => store.getAll())).map(withSplitItems),
   save: (memory: OrderMemory) => run('readwrite', store => store.put(memory)),
   remove: (id: string) => run('readwrite', store => store.delete(id)),
   clear: () => run('readwrite', store => store.clear()),
