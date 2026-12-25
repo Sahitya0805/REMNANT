@@ -1,6 +1,9 @@
 import { DISHES, Effect, PHOTO_STAND } from './dishes';
 import type { DishName } from './dishFor';
+import { createBurst, createSprites } from './pieces';
 import { FRAGMENT, VERTEX } from './shader';
+import { Sound } from './sound';
+import { createWheel, SHEET_ROWS } from './wheel';
 
 export interface StageItem {
   dish: DishName;
@@ -15,6 +18,10 @@ interface StageOptions {
   onGo: (index: number) => void;
   /** How far the picture is from settling: 0 is at rest, 0.5 is halfway to the next one. */
   onDrift: (distance: number) => void;
+  /** Draw at this size instead of filling the page, for a video. */
+  size?: [number, number];
+  /** Right after each picture is drawn, with the seconds that passed on the stage. */
+  onFrame?: (seconds: number) => void;
 }
 
 export interface DishStage {
@@ -23,6 +30,12 @@ export interface DishStage {
   /** Swiping is on at home, and off behind the login text and the order. */
   setSwipe(isOn: boolean): void;
   setAsleep(isAsleep: boolean): void;
+  /** Puts out the candles, and throws some of the cake's trimmings in the air. */
+  blow(): void;
+  /** The next item shown is picked by a wheel of dishes instead of sliding in. */
+  spin(): void;
+  /** Whether the dish being shown has loaded. */
+  isReady(): boolean;
   dispose(): void;
 }
 
@@ -44,7 +57,7 @@ const loadImage = (url: string) => new Promise<HTMLImageElement>((resolve, rejec
   image.src = url;
 });
 
-export function createDishStage(canvas: HTMLCanvasElement, { isStill, onGo, onDrift }: StageOptions): DishStage {
+export function createDishStage(canvas: HTMLCanvasElement, { isStill, onGo, onDrift, size: fixedSize, onFrame }: StageOptions): DishStage {
   const context = canvas.getContext('webgl2', { alpha: false, antialias: false });
   if (!context) throw new Error('WebGL 2 is not available');
   const gl = context;
@@ -61,8 +74,12 @@ export function createDishStage(canvas: HTMLCanvasElement, { isStill, onGo, onDr
   gl.linkProgram(program);
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) ?? 'The drawing code did not start');
   gl.useProgram(program);
+  const drawSprites = createSprites(gl);
+  const burst = createBurst();
 
   // One triangle that covers the screen.
+  const layout = gl.createVertexArray();
+  gl.bindVertexArray(layout);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   const corner = gl.getAttribLocation(program, 'a');
@@ -90,6 +107,7 @@ export function createDishStage(canvas: HTMLCanvasElement, { isStill, onGo, onDr
   };
   const nothing = texture(null);
   let ingredients = nothing;
+  let sheet: WebGLTexture | null = null;
 
   let items: StageItem[] = [];
   let shape: Shape = 'wide';
@@ -112,11 +130,24 @@ export function createDishStage(canvas: HTMLCanvasElement, { isStill, onGo, onDr
   let order = 0;
   let sent = 0;
   let blown = 0;
+  let dark = 0;
   let isOrderOpen = false;
   let isSent = false;
   let isBlown = false;
+  let isDarkening = false;
   let isSwipeOn = false;
   let isAsleep = false;
+  // The dish is a jelly: [lean, squash] and how fast each is changing.
+  const jelly = [0, 0];
+  const jellySpeed = [0, 0];
+  let wobble = 0;
+  const ripple = { x: 0.5, y: 0.5, age: 9, strength: 0 };
+  // Where the pointer has pushed each loose ingredient, away from its own spot.
+  const pushed = [0, 1, 2, 3].map(() => ({ x: 0, y: 0, vx: 0, vy: 0, turn: 0 }));
+  let held: { piece: number; x: number; y: number; vx: number; vy: number; at: number } | null = null;
+  const finger = { x: -1e4, y: -1e4 };
+  let wheel: ReturnType<typeof createWheel> | null = null;
+  let willSpin = false;
   const pointer = [0, 0];
   const lean = [0, 0];
 
@@ -206,9 +237,9 @@ export function createDishStage(canvas: HTMLCanvasElement, { isStill, onGo, onDr
   // ---- Drawing ----
 
   const resize = () => {
-    width = canvas.clientWidth || window.innerWidth;
-    height = canvas.clientHeight || window.innerHeight;
-    const density = Math.min(window.devicePixelRatio || 1, 2) * quality;
+    width = fixedSize?.[0] ?? (canvas.clientWidth || window.innerWidth);
+    height = fixedSize?.[1] ?? (canvas.clientHeight || window.innerHeight);
+    const density = fixedSize ? 1 : Math.min(window.devicePixelRatio || 1, 2) * quality;
     canvas.width = Math.round(width * density);
     canvas.height = Math.round(height * density);
     gl.viewport(0, 0, canvas.width, canvas.height);
@@ -222,6 +253,8 @@ export function createDishStage(canvas: HTMLCanvasElement, { isStill, onGo, onDr
 
   const draw = () => {
     if (isGone || items.length === 0) return;
+    gl.useProgram(program);
+    gl.bindVertexArray(layout);
     const last = items.length - 1;
     const here = clamp(position, 0, last);
     const left = Math.min(Math.floor(here), Math.max(0, last - 1));
@@ -247,7 +280,10 @@ export function createDishStage(canvas: HTMLCanvasElement, { isStill, onGo, onDr
       gl.uniform1i(at(`m${slot}`), item.photo ? Effect.none : dish.effect);
       gl.uniform4f(at(`Q${slot}`), ...(item.photo ? PHOTO_STAND : dish[shape]));
       gl.uniform3fv(at(`g${slot}`), slot === 1 && last === 0 ? (colourAt(0) === WHITE ? ORANGE : WHITE) : colourAt(index));
-      gl.uniform4fv(at(`S${slot}[0]`), spots.flatMap(([x, y, scale, turn]) => [x, y, scale, turn]));
+      gl.uniform4fv(at(`S${slot}[0]`), spots.flatMap(([x, y, scale, turn], spot) => {
+        const push = index === Math.round(here) ? pushed[spot] : undefined;
+        return push ? [x + push.x, y + push.y, scale, turn + push.turn] : [x, y, scale, turn];
+      }));
       gl.uniform4fv(at(`T${slot}[0]`), spots.flatMap(([, , , , near, blur], spot) => [dish.pieces[spot], near, blur, 0]));
     });
     gl.activeTexture(gl.TEXTURE4);
@@ -264,11 +300,84 @@ export function createDishStage(canvas: HTMLCanvasElement, { isStill, onGo, onDr
     gl.uniform1f(at('O'), smooth(order));
     gl.uniform1f(at('E'), smooth(sent));
     gl.uniform1f(at('B'), blown);
+    gl.uniform1f(at('D'), dark);
+    gl.uniform2f(at('J'), jelly[0], jelly[1]);
+    gl.uniform4f(at('W'), ripple.x, 1 - ripple.y, ripple.age, ripple.age < 1.6 ? ripple.strength : 0);
+    gl.uniform1f(at('Y'), wobble);
+    const cover = wheel?.cover() ?? 0;
+    gl.uniform1f(at('H'), cover);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
-    onDrift(Math.abs(here - Math.round(here)));
+    if (wheel && sheet) drawSprites(wheel.sprites(width, height, shape === 'tall'), sheet, SHEET_ROWS, width, height);
+    if (ingredients !== nothing) drawSprites(burst.sprites(), ingredients, 4, width, height);
+    onDrift(Math.max(Math.abs(here - Math.round(here)), cover * 0.5));
   };
 
   const towards = (from: number, to: number, share: number) => from + (to - from) * Math.min(1, share);
+
+  const unit = () => (shape === 'tall' ? width : height);
+
+  /** Throws the dish's own ingredients in the air from the middle of it. */
+  const celebrate = (count: number, power = 1) => {
+    const item = items[goal];
+    if (isStill || !item) return;
+    burst.throwFrom(width / 2, height * 0.42, DISHES[item.dish].pieces, count, unit(), power);
+  };
+
+  const touch = (x: number, y: number, strength: number) => {
+    Object.assign(ripple, { x: x / width, y: y / height, age: 0, strength });
+    wobble = Math.min(1.3, wobble + strength * 0.8);
+    jellySpeed[0] += (x / width - 0.5) * -3.2 * strength;
+    jellySpeed[1] += 2.4 * strength;
+  };
+
+  const placeOf = (piece: number) => {
+    const [x, y, scale] = DISHES[items[goal].dish].spots[shape][piece];
+    return { x: width / 2 + x * unit(), y: height * 0.45 + y * unit(), reach: Math.max(26, (scale * unit()) / 2) };
+  };
+
+  const stepMotion = (seconds: number) => {
+    // Being carried sideways leans it back, and stopping lets it swing.
+    const pull = clamp(shownSpeed, -4, 4) * 0.16;
+    for (let i = 0; i < 4; i += 1) {
+      const slice = seconds / 4;
+      jellySpeed[0] += ((pull - jelly[0]) * 190 - jellySpeed[0] * 7) * slice;
+      jellySpeed[1] += (-jelly[1] * 230 - jellySpeed[1] * 7.5) * slice;
+      jelly[0] = clamp(jelly[0] + jellySpeed[0] * slice, -0.5, 0.5);
+      jelly[1] = clamp(jelly[1] + jellySpeed[1] * slice, -0.2, 0.25);
+    }
+    wobble = towards(wobble, Math.min(1, Math.abs(shownSpeed) * 0.28), seconds * 2.6);
+    ripple.age += seconds;
+    burst.step(seconds, unit(), height);
+    if (wheel) {
+      wheel.step(seconds);
+      if (wheel.isDone()) {
+        wheel = null;
+        touch(width / 2, height * 0.42, 1);
+        celebrate(22);
+        Sound.cheer();
+      }
+    }
+    if (!items[goal]) return;
+    pushed.forEach((push, piece) => {
+      const spot = placeOf(piece);
+      if (held?.piece === piece) {
+        push.x = (held.x - spot.x) / unit();
+        push.y = (held.y - spot.y) / unit();
+        push.vx = 0;
+        push.vy = 0;
+        return;
+      }
+      const dx = spot.x + push.x * unit() - finger.x;
+      const dy = spot.y + push.y * unit() - finger.y;
+      const far = Math.hypot(dx, dy) / unit();
+      const shove = isSwipeOn && !drag && far < 0.2 ? (0.2 - far) * 38 : 0;
+      push.vx += ((dx / unit() / (far + 0.02)) * shove - push.x * 16 - push.vx * 2.6) * seconds;
+      push.vy += ((dy / unit() / (far + 0.02)) * shove - push.y * 16 - push.vy * 2.6) * seconds;
+      push.x += push.vx * seconds;
+      push.y += push.vy * seconds;
+      push.turn += (push.vx * 5 - push.turn * 1.4) * seconds;
+    });
+  };
 
   const step = (seconds: number) => {
     time += seconds;
@@ -290,8 +399,12 @@ export function createDishStage(canvas: HTMLCanvasElement, { isStill, onGo, onDr
     order = clamp(order + (isOrderOpen ? 1 : -1) * (seconds / 0.9), 0, 1);
     sent = towards(sent, isSent ? 1 : 0, seconds * (isSent ? 3.4 : 4));
     blown = towards(blown, isBlown ? 1 : 0, seconds * (isBlown ? 6 : 1.6));
+    // The room goes dark with the flames, then the lights come back on so the words can be read.
+    dark = blown > dark && isDarkening ? towards(dark, 1, seconds * 6) : towards(dark, 0, seconds * 0.9);
+    if (dark > 0.97) isDarkening = false;
     lean[0] = towards(lean[0], pointer[0], seconds * 2.5);
     lean[1] = towards(lean[1], pointer[1], seconds * 2.5);
+    stepMotion(seconds);
   };
 
   const loop = (now: number) => {
@@ -300,8 +413,10 @@ export function createDishStage(canvas: HTMLCanvasElement, { isStill, onGo, onDr
     const passed = now - lastFrame;
     lastFrame = now;
     if (isAsleep || document.hidden) return;
-    step(clamp(passed / 1000, 0, 0.05));
+    const seconds = clamp(passed / 1000, 0, 0.05);
+    step(seconds);
     draw();
+    onFrame?.(seconds);
     // Draws fewer pixels when the device can't keep up.
     framesSeen += 1;
     if (framesSeen > 40 && passed < 400) {
@@ -332,10 +447,30 @@ export function createDishStage(canvas: HTMLCanvasElement, { isStill, onGo, onDr
   let wheelRestsUntil = 0;
 
   const onDown = (event: PointerEvent) => {
-    if (isSwipeOn && event.isPrimary) drag = { startX: event.clientX, startAt: position, lastX: event.clientX, lastTime: event.timeStamp, speed: 0 };
+    if (!isSwipeOn || !event.isPrimary || wheel) return;
+    if (!isStill) {
+      const piece = pushed.findIndex((push, i) => {
+        const spot = placeOf(i);
+        return Math.hypot(spot.x + push.x * unit() - event.clientX, spot.y + push.y * unit() - event.clientY) < spot.reach;
+      });
+      if (piece >= 0) {
+        held = { piece, x: event.clientX, y: event.clientY, vx: 0, vy: 0, at: event.timeStamp };
+        return;
+      }
+    }
+    drag = { startX: event.clientX, startAt: position, lastX: event.clientX, lastTime: event.timeStamp, speed: 0 };
   };
 
   const onMove = (event: PointerEvent) => {
+    finger.x = event.clientX;
+    finger.y = event.clientY;
+    if (held) {
+      const passed = Math.max(0.008, (event.timeStamp - held.at) / 1000);
+      held.vx = held.vx * 0.5 + ((event.clientX - held.x) / unit() / passed) * 0.5;
+      held.vy = held.vy * 0.5 + ((event.clientY - held.y) / unit() / passed) * 0.5;
+      Object.assign(held, { x: event.clientX, y: event.clientY, at: event.timeStamp });
+      return;
+    }
     if (event.pointerType === 'mouse') {
       pointer[0] = (event.clientX / window.innerWidth) * 2 - 1;
       pointer[1] = (event.clientY / window.innerHeight) * 2 - 1;
@@ -352,6 +487,13 @@ export function createDishStage(canvas: HTMLCanvasElement, { isStill, onGo, onDr
   };
 
   const onUp = (event: PointerEvent) => {
+    if (event.pointerType !== 'mouse') finger.x = finger.y = -1e4;
+    if (held) {
+      // Let go while moving, and it flies before it drifts back.
+      Object.assign(pushed[held.piece], { vx: clamp(held.vx, -5, 5), vy: clamp(held.vy, -5, 5) });
+      held = null;
+      return;
+    }
     if (!drag) return;
     const done = drag;
     drag = null;
@@ -360,9 +502,15 @@ export function createDishStage(canvas: HTMLCanvasElement, { isStill, onGo, onDr
     if (Math.abs(moved) < 6) {
       const fromMiddle = event.clientX / width - 0.5;
       if (event.pointerType === 'mouse' && Math.abs(fromMiddle) > 0.3) onGo(clamp(goal + Math.sign(fromMiddle), 0, items.length - 1));
-      else if (items[goal]?.dish === 'cake' && !items[goal].photo) {
-        isBlown = !isBlown;
-        settle();
+      else {
+        touch(event.clientX, event.clientY, 1);
+        if (items[goal]?.dish === 'cake' && !items[goal].photo) {
+          isBlown = !isBlown;
+          isDarkening = isBlown;
+          if (isBlown) Sound.puff();
+          settle();
+        } else Sound.pop();
+        celebrate(16);
       }
       return;
     }
@@ -374,10 +522,17 @@ export function createDishStage(canvas: HTMLCanvasElement, { isStill, onGo, onDr
 
   const onWheel = (event: WheelEvent) => {
     const by = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
-    if (!isSwipeOn || Math.abs(by) < 8 || Date.now() < wheelRestsUntil) return;
+    if (!isSwipeOn || wheel || Math.abs(by) < 8 || Date.now() < wheelRestsUntil) return;
     wheelRestsUntil = Date.now() + 650;
     const next = clamp(goal + Math.sign(by), 0, items.length - 1);
     if (next !== goal) onGo(next);
+  };
+
+  /** Phones that share it: the picture leans as the phone is tilted. */
+  const onTilt = ({ gamma, beta }: DeviceOrientationEvent) => {
+    if (gamma === null || beta === null || gamma === 0 && beta === 0) return;
+    pointer[0] = clamp(gamma / 25, -1.4, 1.4);
+    pointer[1] = clamp((beta - 45) / 35, -1.4, 1.4);
   };
 
   const observer = new ResizeObserver(resize);
@@ -385,6 +540,7 @@ export function createDishStage(canvas: HTMLCanvasElement, { isStill, onGo, onDr
   canvas.addEventListener('pointerdown', onDown);
   canvas.addEventListener('wheel', onWheel, { passive: true });
   window.addEventListener('pointermove', onMove);
+  window.addEventListener('deviceorientation', onTilt);
   window.addEventListener('pointerup', onUp);
   window.addEventListener('pointercancel', onUp);
 
@@ -399,6 +555,13 @@ export function createDishStage(canvas: HTMLCanvasElement, { isStill, onGo, onDr
       entrance = 1;
     });
 
+  // Only the wheel needs this one, so it comes last.
+  if (!isStill && !fixedSize) {
+    setTimeout(() => {
+      loadImage('/dishes/all.webp').then(image => { if (!isGone) sheet = texture(image); }).catch(error => console.warn(error));
+    }, 2500);
+  }
+  if (fixedSize) resize();
   if (!isStill) frame = requestAnimationFrame(loop);
 
   return {
@@ -409,7 +572,17 @@ export function createDishStage(canvas: HTMLCanvasElement, { isStill, onGo, onDr
       if (isSameList && index === goal) return;
       const from = Math.round(position);
       items = next;
-      if (isFirst || !before) position = index;
+      const isWheel = willSpin && !isFirst && sheet !== null;
+      willSpin = false;
+      if (isWheel && before) {
+        const colour = colourAt(from);
+        wheel = createWheel(next.map(item => item.dish), next[index].dish, before.photo ? null : before.dish, Sound.tick);
+        position = index;
+        speed = 0;
+        standIn = null;
+        lastPosition = index;
+        if (colourAt(index) !== colour) isFlipped = !isFlipped;
+      } else if (isFirst || !before) position = index;
       else if (!isSameList || Math.abs(index - from) > 1) {
         const isSamePicture = before.dish === next[index]?.dish && before.photo === next[index]?.photo;
         const colour = colourAt(from);
@@ -422,13 +595,22 @@ export function createDishStage(canvas: HTMLCanvasElement, { isStill, onGo, onDr
         lastPosition = position;
         speed = 0;
       }
+      if (!isFirst && !wheel && !fixedSize && index !== from) Sound.slide();
       goal = index;
       isBlown = false;
+      isDarkening = false;
+      pushed.forEach(push => Object.assign(push, { x: 0, y: 0, vx: 0, vy: 0, turn: 0 }));
+      held = null;
       void loadAround();
       settle();
     },
     setOrder(isOpen, hasLeft) {
       if (isOpen === isOrderOpen && hasLeft === isSent) return;
+      if (hasLeft && !isSent) {
+        touch(width / 2, height * 0.42, 1.2);
+        celebrate(60, 1.25);
+        Sound.cheer();
+      } else if (isOpen && !isOrderOpen) touch(width / 2, height * 0.42, 0.7);
       isOrderOpen = isOpen;
       isSent = hasLeft;
       settle();
@@ -441,6 +623,23 @@ export function createDishStage(canvas: HTMLCanvasElement, { isStill, onGo, onDr
     setAsleep(asleep) {
       isAsleep = asleep;
     },
+    blow() {
+      if (isBlown) return;
+      isBlown = true;
+      isDarkening = true;
+      touch(width / 2, height * 0.3, 1);
+      celebrate(34, 1.1);
+      Sound.puff();
+      settle();
+    },
+    spin() {
+      willSpin = !isStill;
+    },
+    isReady() {
+      const item = items[goal];
+      const picture = item && pictures.get(keyOf(item));
+      return Boolean(picture) && picture !== 'loading';
+    },
     dispose() {
       isGone = true;
       cancelAnimationFrame(frame);
@@ -448,6 +647,7 @@ export function createDishStage(canvas: HTMLCanvasElement, { isStill, onGo, onDr
       canvas.removeEventListener('pointerdown', onDown);
       canvas.removeEventListener('wheel', onWheel);
       window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('deviceorientation', onTilt);
       window.removeEventListener('pointerup', onUp);
       window.removeEventListener('pointercancel', onUp);
       for (const picture of pictures.values()) {

@@ -8,14 +8,17 @@ interface DishStageProps {
   /** "covered" means another screen is on top, so it stops moving. */
   mode: 'home' | 'login' | 'order' | 'sent' | 'covered';
   onGo: (index: number) => void;
+  /** Something to happen once, when its id changes. */
+  moment?: { name: 'spin' | 'blow'; id: number };
 }
 
 /** The moving background: one dish at a time in front of its circle. Without WebGL it shows a plain picture instead. */
-export const DishStage: React.FC<DishStageProps> = ({ items, index, mode, onGo }) => {
+export const DishStage: React.FC<DishStageProps> = ({ items, index, mode, onGo, moment }) => {
   const canvas = useRef<HTMLCanvasElement>(null);
   const stage = useRef<Stage | null>(null);
   const [isPlain, setIsPlain] = useState(false);
   const latest = useRef({ items, index, mode, onGo });
+  const lastMoment = useRef(moment?.id);
 
   const apply = () => {
     const { items: list, index: at, mode: now } = latest.current;
@@ -33,7 +36,10 @@ export const DishStage: React.FC<DishStageProps> = ({ items, index, mode, onGo }
         isStill: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
         onGo: next => latest.current.onGo(next),
         // The words fade while the dishes move.
-        onDrift: distance => document.documentElement.style.setProperty('--settled', String(Math.max(0, 1 - distance * 2.6))),
+        onDrift: distance => {
+          document.documentElement.style.setProperty('--settled', String(Math.max(0, 1 - distance * 2.6)));
+          document.documentElement.toggleAttribute('data-moving', distance > 0.004);
+        },
       });
       apply();
     } catch (error) {
@@ -48,6 +54,11 @@ export const DishStage: React.FC<DishStageProps> = ({ items, index, mode, onGo }
 
   useEffect(() => {
     latest.current = { items, index, mode, onGo };
+    if (moment && moment.id !== lastMoment.current) {
+      lastMoment.current = moment.id;
+      // Comes before the new item is shown, so the wheel knows to bring it.
+      stage.current?.[moment.name]();
+    }
     apply();
   });
 

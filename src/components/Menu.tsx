@@ -1,5 +1,6 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { AskBar } from './AskBar';
+import { Sound } from '../stage/sound';
 
 interface MenuProps {
   isLive: boolean;
@@ -18,6 +19,8 @@ interface MenuProps {
 
 /** Everything that isn't the current memory, kept off the home screen. */
 export const Menu: React.FC<MenuProps> = ({ isLive, isRefreshing, refreshFailed, onAsk, onMemories, onYear, onPick, onAdd, onAbout, onRefresh, onLogout, onClose }) => {
+  const [hasSound, setHasSound] = useState(Sound.isOn);
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
     window.addEventListener('keydown', onKey);
@@ -43,6 +46,7 @@ export const Menu: React.FC<MenuProps> = ({ isLive, isRefreshing, refreshFailed,
             : <a href="/api/auth/login">Log in with Swiggy</a>}
           <button onClick={onLogout}>{isLive ? 'Log out' : 'Leave the samples'}</button>
         </nav>
+        <button onClick={() => { Sound.set(!hasSound); setHasSound(!hasSound); }} aria-pressed={hasSound} className="link justify-self-start">{hasSound ? 'Turn sound off' : 'Turn sound on'}</button>
         {refreshFailed && <p role="alert" className="text-[var(--problem)]">Swiggy didn't respond. Please try again.</p>}
       </div>
     </div>

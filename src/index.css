@@ -178,11 +178,18 @@
 
 .home-words { opacity: var(--settled); }
 .home-words h1 { margin-bottom: 8px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; padding-bottom: 0.08em; }
+.home-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; }
 .home-soon { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
 .home-soon button { padding: 10px; margin: -10px; }
 .home > .line-action { position: fixed; right: var(--edge); bottom: 36px; }
 
+/* Letters in flight would be cut off by the three-line limit. */
+[data-moving] .home-words h1 { overflow: visible; }
 .word { display: inline-block; white-space: nowrap; }
+.word span {
+  translate: calc((1 - var(--settled)) * var(--dx)) calc((1 - var(--settled)) * var(--dy));
+  rotate: calc((1 - var(--settled)) * var(--turn));
+}
 .word span { display: inline-block; animation: rise 0.72s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
 
 @keyframes rise {
@@ -300,7 +307,7 @@
 .numbers dd { font-size: 44px; font-weight: 500; line-height: 1; letter-spacing: -0.035em; }
 
 .picture { grid-template-columns: auto 1fr; align-items: end; padding-top: 8px; }
-.picture img { height: min(72dvh, 760px); aspect-ratio: 9 / 16; }
+.picture :is(img, canvas) { height: min(72dvh, 760px); aspect-ratio: 9 / 16; }
 .picture-actions { display: grid; justify-items: start; gap: 12px; }
 
 .bill { display: grid; gap: 8px; font-variant-numeric: tabular-nums; }
@@ -391,7 +398,7 @@
 
   .detail { grid-template-columns: 1fr; gap: 28px; }
   .picture { grid-template-columns: 1fr; justify-items: center; gap: 20px; }
-  .picture img { height: 66dvh; }
+  .picture :is(img, canvas) { height: 66dvh; }
   .picture-actions { justify-items: center; }
   .detail-picture { position: static; width: 62vw; justify-self: center; }
 }
@@ -421,4 +428,11 @@
 
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { animation: none !important; transition: none !important; }
+  .word span { translate: none; rotate: none; }
+}
+
+/* The smallest phones. */
+@media (max-width: 350px) {
+  .home-links .link { font-size: 14px; }
+  .home > .line-action { font-size: 22px; }
 }

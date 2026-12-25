@@ -23,7 +23,9 @@ import { SwiggyLoginGate } from './components/SwiggyLoginGate';
 import { TableView } from './components/TableView';
 import { YearView } from './components/YearView';
 import { pickForNow } from './ai/pick';
+import { ReelView, type Reel } from './components/ReelView';
 import { downloadBackup, readBackup } from './utils/backup';
+import { onShake } from './utils/shake';
 
 type Screen = 'home' | 'recall' | 'memories' | 'year' | 'about';
 type Session = 'loading' | 'signed_out' | 'live' | 'sample';
@@ -63,6 +65,8 @@ export function App() {
   const [remix, setRemix] = useState<Remix>({});
   const [isSent, setIsSent] = useState(false);
   const [tableMemory, setTableMemory] = useState<OrderMemory | null>(null);
+  const [reel, setReel] = useState<Reel | null>(null);
+  const [moment, setMoment] = useState<{ name: 'spin' | 'blow'; id: number }>();
   const [picture, setPicture] = useState<PictureRequest | null>(null);
   const [shownId, setShownId] = useState<string | null>(null);
   const [reliveLink, setReliveLink] = useState<string | null>(takeReliveLink);
@@ -83,6 +87,9 @@ export function App() {
     () => new Set([...customMemories, ...keptOrders].map(memory => memory.id)),
     [customMemories, keptOrders]
   );
+
+  // Home opens on the next occasion if one is near, or else on the latest order.
+  const shown = memories.find(memory => memory.id === shownId) ?? nextOccasion(memories)?.memory ?? memories[0];
 
   const stageItems = useMemo(() => memories.map(toStageItem), [memories]);
 
@@ -205,6 +212,7 @@ export function App() {
     return isNew.length;
   };
 
+  const closeReel = useCallback(() => setReel(null), []);
   const closePicture = useCallback(() => setPicture(null), []);
   const closeMenu = useCallback(() => setIsMenuOpen(false), []);
   const closeAdding = useCallback(() => setIsAdding(false), []);
@@ -252,6 +260,17 @@ export function App() {
     setReliveMemory(memory);
   };
 
+  /** A wheel of dishes picks something to have now. */
+  const pick = () => {
+    const picked = pickForNow(memories, shown);
+    if (!picked) {
+      closeMenu();
+      return;
+    }
+    setMoment(last => ({ name: 'spin', id: (last?.id ?? 0) + 1 }));
+    showAtHome(picked);
+  };
+
   /** Marks a kept memory as ordered again. */
   const handleOrdered = (memory: OrderMemory) => {
     if (isSample) return;
@@ -271,6 +290,12 @@ export function App() {
     if (hasNewOrder.current) void syncSwiggy();
     hasNewOrder.current = false;
   };
+
+  // Shaking a phone at home does the same as "Pick for me".
+  const canShake = !isSignedOut && screen === 'home' && !reliveMemory && !tableMemory && !isMenuOpen && !isAdding && !openId;
+  const latestPick = useRef(pick);
+  useEffect(() => { latestPick.current = pick; });
+  useEffect(() => (canShake ? onShake(() => latestPick.current()) : undefined), [canShake]);
 
   if (isSignedOut) {
     return (
@@ -293,8 +318,6 @@ export function App() {
     setReliveLink(null);
   };
 
-  // Home opens on the next occasion if one is near, or else on the latest order.
-  const shown = memories.find(memory => memory.id === shownId) ?? nextOccasion(memories)?.memory ?? memories[0];
   const opened = memories.find(memory => memory.id === openId);
   const isCovered = Boolean(opened || isMenuOpen || isAdding || (screen !== 'home' && !reliveMemory && !tableMemory));
   const isOrdering = Boolean(reliveMemory || tableMemory);
@@ -314,9 +337,10 @@ export function App() {
         index={index}
         mode={isOrdering ? (isSent ? 'sent' : 'order') : isCovered ? 'covered' : 'home'}
         onGo={next => memories[next] && setShownId(memories[next].id)}
+        moment={moment}
       />
 
-      <div className={`app ${screen === 'home' ? 'is-home' : ''} ${isOrdering ? 'invisible' : ''}`} inert={Boolean(isOrdering || opened || isMenuOpen || isAdding || picture)}>
+      <div className={`app ${screen === 'home' ? 'is-home' : ''} ${isOrdering ? 'invisible' : ''}`} inert={Boolean(isOrdering || opened || isMenuOpen || isAdding || picture || reel)}>
         <Header
           note={screen === 'home' ? note : undefined}
           count={screen === 'home' && shown ? `${index + 1}/${memories.length}` : undefined}
@@ -350,6 +374,7 @@ export function App() {
               isSample={isSample}
               onOpen={memory => setOpenId(memory.id)}
               onRelive={openRelive}
+              onBlow={() => setMoment(last => ({ name: 'blow', id: (last?.id ?? 0) + 1 }))}
             />
           ) : (
             <div className="page">
@@ -370,7 +395,7 @@ export function App() {
               onRestore={isSample ? undefined : handleRestore}
             />
           )}
-          {screen === 'year' && <YearView memories={memories} isSample={isSample} onShare={setPicture} />}
+          {screen === 'year' && <YearView memories={memories} isSample={isSample} onShare={setPicture} onPlay={setReel} />}
           {screen === 'about' && <AboutView isLive={isLive} />}
         </main>
       </div>
@@ -383,11 +408,7 @@ export function App() {
           onAsk={handleAsk}
           onMemories={() => goTo('memories')}
           onYear={() => goTo('year')}
-          onPick={() => {
-            const picked = pickForNow(memories, shown);
-            if (picked) showAtHome(picked);
-            else closeMenu();
-          }}
+          onPick={pick}
           onAdd={() => { setIsMenuOpen(false); setIsAdding(true); }}
           onAbout={() => goTo('about')}
           onRefresh={() => void handleRefresh()}
@@ -422,6 +443,7 @@ export function App() {
         />
       )}
 
+      {reel && <ReelView reel={reel} onClose={closeReel} />}
       {picture && <PictureSheet picture={picture} onClose={closePicture} />}
 
       {tableMemory && (

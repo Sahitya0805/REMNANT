@@ -6,17 +6,19 @@ import { dishPicture } from '../stage/dishes';
 import type { OrderMemory } from '../types/memory';
 import { headingFor } from '../utils/heading';
 import type { PictureRequest } from './PictureSheet';
+import type { Reel } from './ReelView';
 
 interface YearViewProps {
   memories: OrderMemory[];
   isSample: boolean;
   onShare: (picture: PictureRequest) => void;
+  onPlay: (reel: Reel) => void;
 }
 
 const times = (count: number) => (count === 2 ? 'twice' : `${count} times`);
 
 /** A year of meals in a few lines, counted only from the orders on hand. */
-export const YearView: React.FC<YearViewProps> = ({ memories, isSample, onShare }) => {
+export const YearView: React.FC<YearViewProps> = ({ memories, isSample, onShare, onPlay }) => {
   const years = [...new Set(memories.map(memory => memory.date.slice(0, 4)))].sort().reverse();
   const [chosen, setChosen] = useState(years[0]);
   const year = years.includes(chosen) ? chosen : years[0];
@@ -49,6 +51,13 @@ export const YearView: React.FC<YearViewProps> = ({ memories, isSample, onShare 
     ...(biggestOrder.totalAmount ? [`Your biggest order was ${biggest}, ₹${biggestOrder.totalAmount.toLocaleString('en-IN')}.`] : []),
   ];
 
+  // What was spent stays off anything that is shared.
+  const title = `My ${year} in meals`;
+  const lines = [
+    facts.filter(([, label]) => label !== 'in all').map(fact => fact.join(' ')).join(', '),
+    ...(topItem.count > 1 ? [`${topItem.name}, ${times(topItem.count)}`] : []),
+  ];
+
   return (
     <div className="page detail">
       <div className="detail-picture">
@@ -65,18 +74,10 @@ export const YearView: React.FC<YearViewProps> = ({ memories, isSample, onShare 
           {facts.map(([number, label]) => <div key={label}><dt>{label}</dt><dd>{number}</dd></div>)}
         </dl>
         <div className="page-lead space-y-1">{sentences.map(sentence => <p key={sentence}>{sentence}</p>)}</div>
-        <button
-          onClick={() => onShare({
-            dish: dishFor(star),
-            photo: star.photo,
-            title: `My ${year} in meals`,
-            // What was spent stays off the picture.
-            lines: [facts.filter(([, label]) => label !== 'in all').map(fact => fact.join(' ')).join(', '), ...(topItem.count > 1 ? [`${topItem.name}, ${times(topItem.count)}`] : [])],
-          })}
-          className="line-action is-inline"
-        >
-          Share it as a picture
-        </button>
+        <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
+          <button onClick={() => onPlay({ title, lines, memories: meals })} className="line-action is-inline">Play my year</button>
+          <button onClick={() => onShare({ dish: dishFor(star), photo: star.photo, title, lines })} className="link">Share as a picture</button>
+        </div>
         <p className="text-[var(--text-secondary)]">
           {isSample ? 'Counted from sample orders.' : `Counted from the ${meals.length} on this page. Swiggy shares only your latest orders, so save the ones you want to keep counting.`}
         </p>

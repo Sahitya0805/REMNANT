@@ -1,6 +1,8 @@
 import React, { useEffect } from 'react';
 import { CalendarPlus } from 'lucide-react';
+import { dishFor } from '../stage/dishFor';
 import type { OrderMemory } from '../types/memory';
+import { BlowButton } from './BlowButton';
 import { headingFor } from '../utils/heading';
 import { downloadReminder, nextOccasion, repeatsOnDate, type Upcoming } from '../utils/occasions';
 
@@ -15,7 +17,15 @@ interface HomeViewProps {
   onOpen: (memory: OrderMemory) => void;
   /** Orders it again, or books the table again. */
   onRelive: (memory: OrderMemory) => void;
+  onBlow: () => void;
 }
+
+/** How far each letter flies while the next dish comes in. The same letter always goes the same way. */
+const scatter = (letter: number): React.CSSProperties => ({
+  '--dx': `${Math.round(Math.sin(letter * 12.9) * 150)}px`,
+  '--dy': `${Math.round(Math.cos(letter * 78.2) * 110 - 50)}px`,
+  '--turn': `${Math.round(Math.sin(letter * 37.7) * 140)}deg`,
+} as React.CSSProperties);
 
 const howSoon = (days: number) => (days === 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`);
 
@@ -25,7 +35,7 @@ const yearsSince = ({ memory, date }: Upcoming) => {
 };
 
 /** Home: the words in the corners. The dish between them is drawn by DishStage. */
-export const HomeView: React.FC<HomeViewProps> = ({ memories, current, keptIds, isSample, isCovered, onShow, onOpen, onRelive }) => {
+export const HomeView: React.FC<HomeViewProps> = ({ memories, current, keptIds, isSample, isCovered, onShow, onOpen, onRelive, onBlow }) => {
   const index = memories.indexOf(current);
   const { title, line } = headingFor(current);
   const upcoming = nextOccasion(memories);
@@ -58,14 +68,17 @@ export const HomeView: React.FC<HomeViewProps> = ({ memories, current, keptIds, 
             <React.Fragment key={w}>
               <span aria-hidden="true" className="word">
                 {[...word].map((letter, l) => (
-                  <span key={l} style={{ animationDelay: `${(words.slice(0, w).join(' ').length + l) * 28}ms` }}>{letter}</span>
+                  <span key={l} style={{ ...scatter(w * 7 + l), animationDelay: `${(words.slice(0, w).join(' ').length + l) * 28}ms` }}>{letter}</span>
                 ))}
               </span>{' '}
             </React.Fragment>
           ))}
         </h1>
         <p>{line}</p>
-        <button onClick={() => onOpen(current)} className="link">{keptIds.has(current.id) ? 'See the memory' : 'Save this memory'}</button>
+        <div className="home-links">
+          <button onClick={() => onOpen(current)} className="link">{keptIds.has(current.id) ? 'See the memory' : 'Save this memory'}</button>
+          {!current.photo && dishFor(current) === 'cake' && <BlowButton key={current.id} onBlow={onBlow} />}
+        </div>
       </div>
       <button onClick={() => onRelive(current)} className="line-action">{current.category === 'Dineout' ? 'Book again' : 'Order again'}</button>
       <nav aria-label="Move between memories" className="sr-only">

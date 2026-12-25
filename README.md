@@ -24,6 +24,8 @@ People don't remember restaurant names or receipt numbers — they remember mome
 - **Saved memories**: Save an order with an occasion, people, a note and a photo. Saved orders stay in this browser (IndexedDB) after Swiggy stops returning them, until the user deletes them.
 - **Book a table again**: Finds a remembered place on Swiggy Dineout, shows its free tables for the next seven days, and books one after the user picks a time and confirms.
 - **Share, look back, back up**: Turn a memory or a year of meals into a picture, let the app pick something to have, and download saved memories to move them to another browser.
+- **Play with it**: Tap a dish to burst it into ingredients, throw the ingredients around, spin a wheel of dishes (or shake the phone) to pick one, and blow on the microphone to put out birthday candles. The breath is measured on the device and never kept or sent.
+- **Play my year**: A short film of the year's meals, recorded in the browser and saved or shared as a video. Prices are left out.
 - **Order again**: Ask to "order what we had on Mom's birthday". REMNANT finds the order, checks what is available now, looks for an open restaurant or Instamart for anything missing, and shows Swiggy's bill. Nothing is ordered until the user picks a payment method and confirms. Food orders are limited to ₹1000 by Swiggy. Sample orders use a practice run that never contacts Swiggy.
 
 ---

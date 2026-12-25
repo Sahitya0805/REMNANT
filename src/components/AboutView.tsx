@@ -10,6 +10,7 @@ export const AboutView: React.FC<{ isLive: boolean }> = ({ isLive }) => (
       <div><dt>What it keeps</dt><dd>Only the orders you choose to save, with your notes and photos, in this browser.</dd></div>
       <div><dt>When it orders</dt><dd>Only after you see the bill, choose how to pay and confirm. It fills in what the restaurant no longer has.</dd></div>
       <div><dt>What you can ask</dt><dd>"Mom's birthday cake, but veg, under ₹900." Type it or say it.</dd></div>
+      <div><dt>Birthday candles</dt><dd>When you blow them out, your microphone is only listened to on your device. Nothing is kept or sent.</dd></div>
       <div><dt>Going back</dt><dd>It books a free table on Dineout at a place you remember, after you pick the time.</dd></div>
       <div><dt>What it can't do yet</dt><dd>Read past Dineout visits, or book tables that must be paid for first.</dd></div>
     </dl>
