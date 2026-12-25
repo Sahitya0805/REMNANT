@@ -21,7 +21,7 @@ export const SwiggyLoginGate: React.FC<SwiggyLoginGateProps> = ({ loading, probl
     <p className="bar is-over-dish"><span className="font-semibold">Remnant</span></p>
     <div className="login-words">
       <h1>Have the meals you remember again</h1>
-      {!loading && (
+      {!loading && !problem && (
         <p>You log in on Swiggy's own page. Remnant shows your recent orders and keeps only the ones you save, in this browser.</p>
       )}
     </div>
