@@ -4,6 +4,7 @@
  * P0/P1 are the two dishes on screen while swiping, already cut out. A0/A1 are their maps: r is depth, g the cut-out, b the candle flames.
  * J is the dish's lean and squash, W a ripple (place, age, strength), Y how wobbly the circles are, H how hidden the dish is.
  * X is how far the swipe has got, O how open the order is, E how far the order has flown off, L the entrance, B candles blown out, D the dark right after.
+ * G hides the dish and its shadow while it is in pieces, which are drawn on top.
  */
 export const VERTEX = `#version 300 es
 in vec2 a;
@@ -29,6 +30,7 @@ uniform sampler2D Z;
 uniform vec2 J;
 uniform vec4 W;
 uniform float Y,H,D;
+uniform vec2 G;
 vec2 sv;
 float h(vec2 p) {
   p=fract(p*vec2(123.34,456.21));
@@ -103,7 +105,7 @@ void place(inout vec3 bg,sampler2D P,sampler2D A,int m,float d,vec4 Q,float show
   float hw=(tall>.5?.20:.29)*max(Q.w,.01);
   float lift=1.-en+E*2.;
   float sd=exp(-pow(sp.x/(hw*(1.+lift*.4)),4.)-pow(sp.y/(.020+lift*.04),2.))*.42+exp(-pow(sp.x/(hw*1.35),2.)-pow((sp.y-.01)/.06,2.))*.24;
-  bg*=1.-sd*step(.1,Q.w)*shown*en*(1.-E)*(1.-H);
+  bg*=1.-sd*step(.1,Q.w)*shown*en*(1.-E)*(1.-H)*G.y;
   // it leans and squashes like jelly, standing on its lowest edge
   float up=Q.x-q.y;
   q.x+=J.x*up*(.6+up)*shown;
@@ -128,7 +130,7 @@ void place(inout vec3 bg,sampler2D P,sampler2D A,int m,float d,vec4 Q,float show
       bg+=vec3(.5)*y*s*.22*B;
     }
   }
-  float fa=shown*smoothstep(0.,.35,en)*(1.-smoothstep(.55,1.,E))*(1.-H);
+  float fa=shown*smoothstep(0.,.35,en)*(1.-smoothstep(.55,1.,E))*(1.-H)*G.x;
   bg=mix(bg,bg*(1.-a)+col,fa);
   if(m==1) {
     float h0=(Q.y+Q.z-q.y)/(tall>.5?.17:.22);

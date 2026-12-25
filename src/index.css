@@ -436,3 +436,20 @@
   .home-links .link { font-size: 14px; }
   .home > .line-action { font-size: 22px; }
 }
+
+/* The playful screens: plates over big words, on orange. */
+.play { overflow: hidden; background: #ff5200; --text-secondary: var(--text-primary); --accent-text: var(--text-primary); }
+.cover.play > .bar { position: absolute; inset: 0 0 auto; background: none; }
+.play canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+.play-words { position: absolute; inset: 96px var(--edge) auto; display: grid; gap: 12px; justify-items: start; max-width: 880px; }
+.play-words p { max-width: 26em; }
+.play-words h1 { font-size: clamp(44px, 9vw, 120px); line-height: 0.95; letter-spacing: -0.05em; }
+.play-words .play-score { animation: land 0.35s cubic-bezier(0.2, 1.6, 0.4, 1); transform-origin: left bottom; }
+.play-words .line-action { position: relative; z-index: 1; margin-top: 12px; }
+@keyframes land { from { scale: 1.35 0.7; } }
+
+/* Two columns keep the whole menu on one screen. */
+@media (min-width: 900px) {
+  .menu-links { display: block; columns: 2; column-gap: 72px; width: fit-content; }
+  .menu-links > * { display: block; break-inside: avoid; margin-bottom: 14px; }
+}

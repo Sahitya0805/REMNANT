@@ -2,7 +2,9 @@ import { loadImage } from '../utils/photo';
 import { DISHES, Effect, PHOTO_STAND, SIDE } from './dishes';
 import type { DishName } from './dishFor';
 import { createBurst, createSprites } from './pieces';
+import { link } from './link';
 import { FRAGMENT, VERTEX } from './shader';
+import { createShards, SHARD_STYLES } from './shards';
 import { Sound } from './sound';
 import { createWheel, DISH_ROWS, PHOTO_CELLS, SHEET_ROWS, cellFor } from './wheel';
 
@@ -55,6 +57,7 @@ const ORANGE = [1, 0.3216, 0];
 /** Each picture takes about 20 MB of graphics memory, so only the last few stay. */
 const KEEP_PICTURES = 5;
 const WHEEL_CELL = 400;
+const HOLD_MS = 330;
 
 const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value));
 const smooth = (value: number) => value * value * (3 - 2 * value);
@@ -64,19 +67,11 @@ export function createDishStage(canvas: HTMLCanvasElement, { isStill, onGo, onDr
   if (!context) throw new Error('WebGL 2 is not available');
   const gl = context;
 
-  const compile = (type: number, source: string) => {
-    const shader = gl.createShader(type)!;
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
-    return shader;
-  };
-  const program = gl.createProgram();
-  gl.attachShader(program, compile(gl.VERTEX_SHADER, VERTEX));
-  gl.attachShader(program, compile(gl.FRAGMENT_SHADER, FRAGMENT));
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) ?? 'The drawing code did not start');
+  const program = link(gl, VERTEX, FRAGMENT);
   gl.useProgram(program);
   const drawSprites = createSprites(gl);
+  const drawShards = createShards(gl);
+  gl.useProgram(program);
   const burst = createBurst();
 
   // One triangle that covers the screen.
@@ -151,6 +146,10 @@ export function createDishStage(canvas: HTMLCanvasElement, { isStill, onGo, onDr
   const finger = { x: -1e4, y: -1e4 };
   let wheel: ReturnType<typeof createWheel> | null = null;
   let willSpin = false;
+  // Holding a dish breaks it, and letting go puts it back together.
+  const crack = { apart: 0, speed: 0, isHeld: false };
+  let style = 0;
+  let isFirstLook = true;
   const pointer = [0, 0];
   const lean = [0, 0];
 
@@ -363,7 +362,29 @@ export function createDishStage(canvas: HTMLCanvasElement, { isStill, onGo, onDr
     gl.uniform1f(at('Y'), wobble);
     const cover = wheel?.cover() ?? 0;
     gl.uniform1f(at('H'), cover);
+    const between = here - left;
+    const isReady = [0, 1].map(slot => {
+      const picture = pictures.get(keyOf(itemAt(slots[slot])!));
+      return picture && picture !== 'loading' ? clamp((time - picture.readyAt) / 0.35, 0, 1) : 0;
+    }) as [number, number];
+    const arriving = isFirstLook ? (1 - clamp(entrance * 1.15, 0, 1)) ** 1.6 : 0;
+    const apart = isStill || wheel || order > 0.001 || sent > 0.001 ? 0 : clamp(Math.max(Math.sin(between * Math.PI), crack.apart, arriving), 0, 1.15);
+    const isBroken = apart > 0.004;
+    gl.uniform2f(at('G'), isBroken ? 0 : 1, clamp(1 - apart * 2.4, 0, 1));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    if (isBroken) {
+      drawShards({
+        isTall: shape === 'tall',
+        screen: [canvas.width, canvas.height],
+        picture: size,
+        finger: [(finger.x - width / 2) / height, finger.y / height - 0.5],
+        time,
+        apart,
+        between,
+        shown: isReady,
+        style: arriving > 0 ? 1 : crack.apart > 0.004 ? 0 : style,
+      });
+    }
     if (wheel && sheet) drawSprites(wheel.sprites(width, height, shape === 'tall'), sheet, SHEET_ROWS, width, height);
     if (ingredients !== nothing) drawSprites(burst.sprites(), ingredients, 4, width, height);
     onDrift(Math.max(Math.abs(here - Math.round(here)), cover * 0.5));
@@ -404,6 +425,19 @@ export function createDishStage(canvas: HTMLCanvasElement, { isStill, onGo, onDr
     }
     wobble = towards(wobble, Math.min(1, Math.abs(shownSpeed) * 0.28), seconds * 2.6);
     ripple.age += seconds;
+    const wasApart = crack.apart;
+    if (drag && !crack.isHeld && performance.now() - drag.downAt > HOLD_MS && !drag.hasMoved) {
+      crack.isHeld = true;
+      touch(finger.x, finger.y, 1.2);
+      Sound.smash();
+    }
+    crack.speed += ((crack.isHeld ? 0.6 : 0) - crack.apart) * (crack.isHeld ? 60 : 95) * seconds;
+    crack.speed *= Math.exp(-(crack.isHeld ? 7 : 11) * seconds);
+    crack.apart = Math.max(0, crack.apart + crack.speed * seconds);
+    if (!crack.isHeld && wasApart > 0.03 && crack.apart <= 0.03) {
+      touch(width / 2, height * 0.42, 0.9);
+      Sound.pop();
+    }
     burst.step(seconds, unit(), height);
     if (wheel) {
       wheel.step(seconds);
@@ -453,6 +487,7 @@ export function createDishStage(canvas: HTMLCanvasElement, { isStill, onGo, onDr
     shownSpeed = towards(shownSpeed, ((position - lastPosition) / Math.max(seconds, 0.001)) * 0.9, seconds * 14);
     lastPosition = position;
     if (ingredients !== nothing) entrance = Math.min(1, entrance + seconds / 1.9);
+    if (entrance === 1) isFirstLook = false;
     order = clamp(order + (isOrderOpen ? 1 : -1) * (seconds / 0.9), 0, 1);
     sent = towards(sent, isSent ? 1 : 0, seconds * (isSent ? 3.4 : 4));
     blown = towards(blown, isBlown ? 1 : 0, seconds * (isBlown ? 6 : 1.6));
@@ -500,7 +535,7 @@ export function createDishStage(canvas: HTMLCanvasElement, { isStill, onGo, onDr
 
   // ---- Hands ----
 
-  let drag: { startX: number; startAt: number; lastX: number; lastTime: number; speed: number } | null = null;
+  let drag: { startX: number; startAt: number; lastX: number; lastTime: number; speed: number; downAt: number; hasMoved: boolean } | null = null;
   let wheelRestsUntil = 0;
 
   const onDown = (event: PointerEvent) => {
@@ -515,7 +550,9 @@ export function createDishStage(canvas: HTMLCanvasElement, { isStill, onGo, onDr
         return;
       }
     }
-    drag = { startX: event.clientX, startAt: position, lastX: event.clientX, lastTime: event.timeStamp, speed: 0 };
+    drag = { startX: event.clientX, startAt: position, lastX: event.clientX, lastTime: event.timeStamp, speed: 0, downAt: performance.now(), hasMoved: false };
+    finger.x = event.clientX;
+    finger.y = event.clientY;
   };
 
   const onMove = (event: PointerEvent) => {
@@ -533,6 +570,9 @@ export function createDishStage(canvas: HTMLCanvasElement, { isStill, onGo, onDr
       pointer[1] = (event.clientY / window.innerHeight) * 2 - 1;
     }
     if (!drag || isStill) return;
+    if (Math.abs(event.clientX - drag.startX) > 6) drag.hasMoved = true;
+    // While it is in pieces the finger stirs them instead of swiping.
+    if (crack.isHeld) return;
     const reach = width * (shape === 'tall' ? 1 : 0.8);
     drag.speed = (drag.lastX - event.clientX) / reach / Math.max(0.004, (event.timeStamp - drag.lastTime) / 1000);
     drag.lastX = event.clientX;
@@ -554,6 +594,10 @@ export function createDishStage(canvas: HTMLCanvasElement, { isStill, onGo, onDr
     if (!drag) return;
     const done = drag;
     drag = null;
+    if (crack.isHeld) {
+      crack.isHeld = false;
+      return;
+    }
     const moved = event.clientX - done.startX;
     if (event.type === 'pointercancel') return;
     if (Math.abs(moved) < 6) {
@@ -671,6 +715,8 @@ export function createDishStage(canvas: HTMLCanvasElement, { isStill, onGo, onDr
         speed = 0;
       }
       if (!isFirst && !wheel && !fixedSize && index !== from) Sound.slide();
+      // Each change breaks the dish another way.
+      if (!isFirst && index !== goal) style = (style + 1) % SHARD_STYLES;
       goal = index;
       isBlown = false;
       isDarkening = false;
@@ -693,7 +739,10 @@ export function createDishStage(canvas: HTMLCanvasElement, { isStill, onGo, onDr
     setSwipe(isOn) {
       isSwipeOn = isOn;
       canvas.style.cursor = isOn ? 'grab' : '';
-      if (!isOn) drag = null;
+      if (!isOn) {
+        drag = null;
+        crack.isHeld = false;
+      }
     },
     setAsleep(asleep) {
       isAsleep = asleep;

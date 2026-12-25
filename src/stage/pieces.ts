@@ -1,3 +1,4 @@
+import { link } from './link';
 import { PIECE_FRAGMENT, PIECE_VERTEX } from './shader';
 
 /** One small picture to draw. Lengths are in CSS pixels. */
@@ -30,17 +31,7 @@ const MOST = 72;
 
 /** Draws many small pictures from one sheet with four in a row. */
 export function createSprites(gl: WebGL2RenderingContext) {
-  const compile = (type: number, source: string) => {
-    const shader = gl.createShader(type)!;
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
-    return shader;
-  };
-  const program = gl.createProgram();
-  gl.attachShader(program, compile(gl.VERTEX_SHADER, PIECE_VERTEX));
-  gl.attachShader(program, compile(gl.FRAGMENT_SHADER, PIECE_FRAGMENT));
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) ?? 'The pieces did not start');
+  const program = link(gl, PIECE_VERTEX, PIECE_FRAGMENT);
 
   const layout = gl.createVertexArray();
   gl.bindVertexArray(layout);

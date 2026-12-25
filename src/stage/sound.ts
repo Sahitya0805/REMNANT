@@ -60,6 +60,22 @@ export const Sound = {
     note(ctx, { from: 190, to: 620, length: 0.12, volume: 0.28 });
     air(ctx, { from: 1800, to: 500, length: 0.2, volume: 0.12 });
   },
+  smash() {
+    const ctx = audio();
+    if (!ctx) return;
+    air(ctx, { from: 5200, to: 1500, length: 0.32, volume: 0.35 });
+    [2100, 2900, 3700, 1700].forEach((from, i) => note(ctx, { from, to: from * 0.8, at: i * 0.035, length: 0.22, volume: 0.07, type: 'triangle' }));
+  },
+  /** Two plates touching. */
+  knock(force: number) {
+    const ctx = audio();
+    if (ctx) note(ctx, { from: 520 + Math.random() * 380, to: 300, length: 0.07, volume: 0.03 + force * 0.12, type: 'triangle' });
+  },
+  /** Each plate on the stack rings a little higher. */
+  catch(count: number) {
+    const ctx = audio();
+    if (ctx) note(ctx, { from: 330 * 2 ** ([0, 2, 4, 7, 9][count % 5] / 12 + Math.floor((count % 15) / 5)), length: 0.35, volume: 0.16, type: 'triangle' });
+  },
   tick() {
     const ctx = audio();
     if (ctx) note(ctx, { from: 1300, to: 900, length: 0.035, volume: 0.09, type: 'triangle' });

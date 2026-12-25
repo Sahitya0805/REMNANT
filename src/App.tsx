@@ -24,6 +24,8 @@ import { TableView } from './components/TableView';
 import { YearView } from './components/YearView';
 import { clearPhotoCache, useOrderPhotos } from './ai/photos';
 import { pickForNow } from './ai/pick';
+import { CatchView } from './components/CatchView';
+import { PileView } from './components/PileView';
 import { ReelView, type Reel } from './components/ReelView';
 import { downloadBackup, readBackup } from './utils/backup';
 import { photosOf } from './utils/photo';
@@ -65,6 +67,7 @@ export function App() {
   const [remix, setRemix] = useState<Remix>({});
   const [isSent, setIsSent] = useState(false);
   const [tableMemory, setTableMemory] = useState<OrderMemory | null>(null);
+  const [game, setGame] = useState<'pile' | 'catch' | null>(null);
   const [reel, setReel] = useState<Reel | null>(null);
   const [moment, setMoment] = useState<{ name: 'spin' | 'blow'; id: number }>();
   const [picture, setPicture] = useState<PictureRequest | null>(null);
@@ -221,6 +224,7 @@ export function App() {
     return isNew.length;
   };
 
+  const closeGame = useCallback(() => setGame(null), []);
   const closeReel = useCallback(() => setReel(null), []);
   const closePicture = useCallback(() => setPicture(null), []);
   const closeMenu = useCallback(() => setIsMenuOpen(false), []);
@@ -301,7 +305,7 @@ export function App() {
   };
 
   // Shaking a phone at home does the same as "Pick for me".
-  const canShake = !isSignedOut && screen === 'home' && !reliveMemory && !tableMemory && !isMenuOpen && !isAdding && !openId;
+  const canShake = !isSignedOut && screen === 'home' && !reliveMemory && !tableMemory && !isMenuOpen && !isAdding && !openId && !game;
   const latestPick = useRef(pick);
   useEffect(() => { latestPick.current = pick; });
   useEffect(() => (canShake ? onShake(() => latestPick.current()) : undefined), [canShake]);
@@ -328,7 +332,7 @@ export function App() {
   };
 
   const opened = memories.find(memory => memory.id === openId);
-  const isCovered = Boolean(opened || isMenuOpen || isAdding || (screen !== 'home' && !reliveMemory && !tableMemory));
+  const isCovered = Boolean(opened || isMenuOpen || isAdding || game || (screen !== 'home' && !reliveMemory && !tableMemory));
   const isOrdering = Boolean(reliveMemory || tableMemory);
   const index = shown ? memories.indexOf(shown) : 0;
 
@@ -349,7 +353,7 @@ export function App() {
         moment={moment}
       />
 
-      <div className={`app ${screen === 'home' ? 'is-home' : ''} ${isOrdering ? 'invisible' : ''}`} inert={Boolean(isOrdering || opened || isMenuOpen || isAdding || picture || reel)}>
+      <div className={`app ${screen === 'home' ? 'is-home' : ''} ${isOrdering ? 'invisible' : ''}`} inert={Boolean(isOrdering || opened || isMenuOpen || isAdding || picture || reel || game)}>
         <Header
           note={screen === 'home' ? note : undefined}
           count={screen === 'home' && shown ? `${index + 1}/${memories.length}` : undefined}
@@ -418,6 +422,8 @@ export function App() {
           onMemories={() => goTo('memories')}
           onYear={() => goTo('year')}
           onPick={pick}
+          onPile={() => { setIsMenuOpen(false); setGame('pile'); }}
+          onCatch={() => { setIsMenuOpen(false); setGame('catch'); }}
           onAdd={() => { setIsMenuOpen(false); setIsAdding(true); }}
           onAbout={() => goTo('about')}
           onRefresh={() => void handleRefresh()}
@@ -452,6 +458,8 @@ export function App() {
         />
       )}
 
+      {game === 'pile' && <PileView memories={memories} onOpen={memory => { closeGame(); showAtHome(memory); }} onClose={closeGame} />}
+      {game === 'catch' && <CatchView memories={memories} onClose={closeGame} />}
       {reel && <ReelView reel={reel} onClose={closeReel} />}
       {picture && <PictureSheet picture={picture} onClose={closePicture} />}
 
