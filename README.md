@@ -18,22 +18,20 @@ People don't remember restaurant names or receipt numbers — they remember mome
 
 ## 🏛️ Key Capabilities
 
-- **3D Particle Archive Void**: Visualizes commercial history as an interactive 3D WebGL particle space.
-- **Recall**: Searches your orders by dish, restaurant, month, weekday or late night, and says so when nothing matches.
-- **Dual-Color Editorial Themes**: Parchment Beige (`#F5EFE6`) & Noir Charcoal (`#090909`).
-- **Signature Orange Memory Thread**: Interactive canvas thread following cursor movements to stitch memories together.
+- **One memory at a time**: Each order fills the screen as its dish. Swipe, scroll or use the arrow keys to move through them.
+- **Search**: Type or say what you remember. It searches your orders by dish, restaurant, month, weekday or late night, and says so when nothing matches.
 - **Live Swiggy orders**: Log in on Swiggy's own page to see your 15 latest Food orders and the last 15 days of Instamart. Swiggy MCP has no Dineout booking history.
 - **Saved memories**: Save an order with an occasion, people, a note and a photo. Saved orders stay in this browser (IndexedDB) after Swiggy stops returning them, until the user deletes them.
-- **Relive**: Ask to "order what we had on Mom's birthday". REMNANT finds the order, checks what is available now, looks for an open restaurant or Instamart for anything missing, and shows Swiggy's bill. Nothing is ordered until the user picks a payment method and confirms. Food orders are limited to ₹1000 by Swiggy. Sample orders use a practice run that never contacts Swiggy.
+- **Order again**: Ask to "order what we had on Mom's birthday". REMNANT finds the order, checks what is available now, looks for an open restaurant or Instamart for anything missing, and shows Swiggy's bill. Nothing is ordered until the user picks a payment method and confirms. Food orders are limited to ₹1000 by Swiggy. Sample orders use a practice run that never contacts Swiggy.
 
 ---
 
 ## 🛠️ Tech Stack
 
 - **Frontend**: React + TypeScript + Vite
-- **Styling**: Tailwind CSS + Custom Editorial Design Tokens
-- **Typography**: Cabinet Grotesk + Geist + IBM Plex Mono
-- **3D Graphics**: Three.js (WebGL Particle Void & Topographic Contour Layers)
+- **Styling**: Tailwind CSS
+- **Typography**: Hanken Grotesk
+- **Motion**: One WebGL 2 shader (`src/stage`), with still pictures when WebGL is off or motion is reduced
 - **Icons**: Lucide React
 
 ---
@@ -62,6 +60,10 @@ The functions in `api/` run the OAuth login, read orders and place confirmed one
 Swiggy only accepts the exact redirect URI `https://remnant-teal.vercel.app/callback` (or localhost), so login doesn't work on Vercel preview URLs. Email builders@swiggy.in before changing the domain.
 
 ---
+
+## 📷 Photos
+
+The dishes and loose ingredients are cut from Unsplash photos, used under the [Unsplash licence](https://unsplash.com/license).
 
 ## 📄 License
 

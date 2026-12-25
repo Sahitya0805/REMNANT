@@ -31,11 +31,11 @@ interface ReliveBasketProps {
   onSignedOut: () => void;
 }
 
-const PRIMARY = 'w-full py-3.5 px-4 bg-[var(--accent-color)] hover:bg-[var(--accent-hover)] text-[var(--on-accent)] font-bold text-base rounded-xl disabled:opacity-50';
-const SECONDARY = 'w-full py-3 px-4 border border-[var(--border-color)] text-[var(--text-primary)] text-base rounded-xl hover:border-[var(--accent-color)]';
+const PRIMARY = 'line-action is-inline w-full';
+const SECONDARY = 'link';
 
 /** Stays at the bottom of the screen while this order is being read. */
-const BOTTOM_BAR = 'sticky bottom-0 -mx-5 md:-mx-8 px-5 md:px-8 py-3 space-y-2 bg-[var(--bg-card)] border-t border-[var(--border-color)]';
+const BOTTOM_BAR = 'order-bottom';
 
 /** The square mark that Indian food labels use. */
 const VegMark: React.FC<{ isVeg?: boolean }> = ({ isVeg }) => {
@@ -175,10 +175,10 @@ export const ReliveBasket: React.FC<ReliveBasketProps> = ({ basket, startAt, bud
     setQuantities(current => current.map((value, position) => (position === index ? quantity : value)));
 
   return (
-    <section aria-label={`Order from ${basket.store}`} className="border-t border-[var(--border-color)] pt-5 space-y-5">
+    <section aria-label={`Order from ${basket.store}`} className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h3 className="text-xl font-extrabold">{basket.store}</h3>
+          <h3>{basket.store}</h3>
           {basket.detail && <p className="text-base text-[var(--text-secondary)]">{basket.detail}</p>}
           {!basket.isOriginalStore && (
             <p className="text-base text-[var(--accent-text)] font-medium">
@@ -195,7 +195,7 @@ export const ReliveBasket: React.FC<ReliveBasketProps> = ({ basket, startAt, bud
             {basket.lines.map((line, index) => {
               const quantity = quantities[index];
               return (
-                <li key={index} className={`flex items-start gap-3 py-4 ${quantity === 0 ? 'text-[var(--text-secondary)]' : ''}`}>
+                <li key={index} className={`flex items-start gap-3 py-3 ${quantity === 0 ? 'text-[var(--text-secondary)]' : ''}`}>
                   <VegMark isVeg={line.isVeg} />
                   <div className="flex-1 min-w-0">
                     <p className="font-semibold">{line.name}</p>
@@ -207,10 +207,10 @@ export const ReliveBasket: React.FC<ReliveBasketProps> = ({ basket, startAt, bud
                       <p className="text-base text-[var(--accent-text)]">Size, extras or quantity may differ from last time</p>
                     )}
                   </div>
-                  <div className="flex items-center rounded-lg border border-[var(--accent-text)] text-[var(--accent-text)] font-bold">
-                    <button onClick={() => setQuantity(index, quantity - 1)} disabled={quantity === 0} aria-label={`One less ${line.name}`} className="p-2.5 disabled:opacity-30"><Minus className="w-4 h-4" /></button>
+                  <div className="flex items-center -mr-3 -mt-2">
+                    <button onClick={() => setQuantity(index, quantity - 1)} disabled={quantity === 0} aria-label={`One less ${line.name}`} className="p-3.5 disabled:opacity-30"><Minus className="w-4 h-4" /></button>
                     <output aria-label={`Quantity of ${line.name}`} className="w-6 text-center font-mono-meta">{quantity}</output>
-                    <button onClick={() => setQuantity(index, quantity + 1)} disabled={quantity >= (line.maxQuantity ?? 20)} aria-label={`One more ${line.name}`} className="p-2.5 disabled:opacity-30"><Plus className="w-4 h-4" /></button>
+                    <button onClick={() => setQuantity(index, quantity + 1)} disabled={quantity >= (line.maxQuantity ?? 20)} aria-label={`One more ${line.name}`} className="p-3.5 disabled:opacity-30"><Plus className="w-4 h-4" /></button>
                   </div>
                 </li>
               );
@@ -219,14 +219,14 @@ export const ReliveBasket: React.FC<ReliveBasketProps> = ({ basket, startAt, bud
           {problem && <p role="alert" className="text-base text-[var(--problem)]">{problem}</p>}
           <div className={BOTTOM_BAR}>
           <button onClick={() => void makeBill(false)} disabled={isWaiting || chosen.lines.length === 0} className={PRIMARY}>See the bill</button>
-          <p className="text-base text-[var(--text-secondary)] text-center">
+          <p className="text-base text-[var(--text-secondary)]">
             {isWaiting ? 'Finish the other order first.' : isPractice ? 'This is practice, so no cart is used.' : `This fills your ${service} cart. It doesn't place an order.`}
           </p>
           </div>
         </>
       )}
 
-      {stage.at === 'working' && <p role="status" className="py-8 text-center animate-pulse">{stage.message}</p>}
+      {stage.at === 'working' && <p role="status" className="py-8 animate-pulse">{stage.message}</p>}
 
       {stage.at === 'cart_in_use' && (
         <div className="space-y-3">
@@ -256,7 +256,7 @@ export const ReliveBasket: React.FC<ReliveBasketProps> = ({ basket, startAt, bud
                 <div key={charge.label} className="flex justify-between gap-4"><dt>{charge.label}</dt><dd>{charge.value}</dd></div>
               ))}
             </div>
-            <div className="border-t border-dashed border-[var(--border-color)] pt-2 flex justify-between text-lg font-bold">
+            <div className="border-t border-dashed border-[var(--border-color)] pt-2 flex justify-between font-semibold">
               <dt>To pay</dt><dd>₹{stage.bill.toPay}</dd>
             </div>
           </dl>
@@ -274,10 +274,10 @@ export const ReliveBasket: React.FC<ReliveBasketProps> = ({ basket, startAt, bud
           ) : (
             <>
               <fieldset className="space-y-2">
-                <legend className="text-base font-medium mb-1">How do you want to pay?</legend>
+                <legend className="font-semibold mb-1">How do you want to pay?</legend>
                 {stage.payments.map(choice => (
-                  <label key={`${choice.kind}-${choice.id}`} className="flex items-center gap-3 px-3 py-2.5 rounded-xl border border-[var(--border-color)] cursor-pointer has-checked:border-[var(--accent-text)]">
-                    <input type="radio" name={`payment-${basket.server}`} checked={paymentId === choice.id} onChange={() => setPaymentId(choice.id)} className="accent-[#0f5f49]" />
+                  <label key={`${choice.kind}-${choice.id}`} className="flex items-center gap-3 py-2 cursor-pointer">
+                    <input type="radio" name={`payment-${basket.server}`} checked={paymentId === choice.id} onChange={() => setPaymentId(choice.id)} className="w-5 h-5 accent-[var(--accent-color)]" />
                     {choice.label}
                   </label>
                 ))}
@@ -304,8 +304,8 @@ export const ReliveBasket: React.FC<ReliveBasketProps> = ({ basket, startAt, bud
       {stage.at === 'paying' && (
         <div className="space-y-3">
           <p>Your order is waiting for payment. It isn't placed until you pay.</p>
-          <a href={stage.payUrl} target="_blank" rel="noreferrer" className={`${PRIMARY} block text-center`}>Open the payment page</a>
-          <p role="status" className="text-base text-[var(--text-secondary)] text-center animate-pulse">
+          <a href={stage.payUrl} target="_blank" rel="noreferrer" className={PRIMARY}>Open the payment page</a>
+          <p role="status" className="text-base text-[var(--text-secondary)] animate-pulse">
             {stopWaiting ? 'Checking one last time…' : 'Waiting for your payment. Keep this open.'}
           </p>
           {!stopWaiting && <button onClick={() => setStopWaiting(true)} className={SECONDARY}>I'm not paying</button>}
@@ -313,8 +313,9 @@ export const ReliveBasket: React.FC<ReliveBasketProps> = ({ basket, startAt, bud
       )}
 
       {stage.at === 'placed' && (
-        <div role="status" className="py-6 text-center space-y-2">
-          <p className="text-2xl font-extrabold">{isPractice ? 'Practice complete' : `${service} order placed successfully`}</p>
+        <div role="status" className="space-y-2">
+          <svg width="54" height="42" viewBox="0 0 54 42" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="tick"><path d="M3 22 19 38 51 4" pathLength="1" /></svg>
+          <h2>{isPractice ? 'Practice complete' : `${service} order placed successfully`}</h2>
           <p className="text-base text-[var(--text-secondary)]">
             {isPractice
               ? 'No real order was placed.'

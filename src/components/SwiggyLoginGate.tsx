@@ -1,5 +1,4 @@
 import React from 'react';
-import { ArrowRight } from 'lucide-react';
 
 const LOGIN_MESSAGES: Record<string, string> = {
   denied: 'Swiggy login was cancelled.',
@@ -19,49 +18,22 @@ interface SwiggyLoginGateProps {
 
 export const SwiggyLoginGate: React.FC<SwiggyLoginGateProps> = ({ loading, problem, onRetry, onExploreSample }) => (
   <div className="login">
-    <div className="space-y-7 max-w-lg">
-      <div className="space-y-4">
-        <p className="font-logo text-3xl">Remnant</p>
-        <h1 className="login-title">Have the meals you remember again</h1>
-      </div>
-
-      {loading ? (
-        <p role="status" className="text-base text-[var(--text-secondary)] ">Opening your archive…</p>
-      ) : (
-        <div className="space-y-4">
-          {problem && (
-            <p role="alert" className="text-base text-[var(--problem)]">{LOGIN_MESSAGES[problem] ?? LOGIN_MESSAGES.failed}</p>
-          )}
-
-          {problem === 'sync_error' ? (
-            <button
-              onClick={onRetry}
-              className="btn w-full flex items-center justify-center gap-2"
-            >
-              Load my orders again
-            </button>
-          ) : (
-            <a
-              href="/api/auth/login"
-              className="btn w-full flex items-center justify-center gap-2"
-            >
-              <span>Log in with Swiggy</span>
-              <ArrowRight className="w-4 h-4" />
-            </a>
-          )}
-
-          <button
-            onClick={onExploreSample}
-            className="w-full py-3.5 rounded-xl border border-[#f7f3e855] bg-[#061c1866] font-semibold hover:border-[var(--accent-color)]"
-          >
-            Explore with sample orders
-          </button>
-
-          <p className="text-base text-[var(--text-secondary)] leading-relaxed">
-            You enter your phone number and OTP on Swiggy's own page. Remnant reads your recent Food and
-            Instamart orders to show them here, and keeps only the ones you choose to save, in this browser.
-          </p>
-        </div>
+    <p className="bar is-over-dish"><span className="font-semibold">Remnant</span></p>
+    <div className="login-words">
+      <h1>Have the meals you remember again</h1>
+      {!loading && (
+        <p>You log in on Swiggy's own page. Remnant shows your recent orders and keeps only the ones you save, in this browser.</p>
+      )}
+    </div>
+    <div className="login-actions">
+      {loading ? <p role="status">Opening your memories…</p> : (
+        <>
+          {problem && <p role="alert" className="login-problem">{LOGIN_MESSAGES[problem] ?? LOGIN_MESSAGES.failed}</p>}
+          {problem === 'sync_error'
+            ? <button onClick={onRetry} className="line-action is-inline">Load my orders again</button>
+            : <a href="/api/auth/login" className="line-action is-inline">Log in with Swiggy</a>}
+          <button onClick={onExploreSample} className="link">Explore with sample orders</button>
+        </>
       )}
     </div>
   </div>

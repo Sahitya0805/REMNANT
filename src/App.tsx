@@ -6,23 +6,28 @@ import { clearReliveLink, nextOccasion, takeReliveLink } from './utils/occasions
 import { SavedOrders } from './utils/savedOrders';
 import { INITIAL_ORDER_MEMORIES } from './data/initialOrders';
 import { fetchSwiggyMemories, logoutOfSwiggy } from './ai/dataAdapter';
-import { SwiggyLoginGate } from './components/SwiggyLoginGate';
+import { dishFor } from './stage/dishFor';
+import type { StageItem } from './stage/dishStage';
+import { AboutView } from './components/AboutView';
+import { AddOrderSheet } from './components/AddOrderSheet';
+import { DishStage } from './components/DishStage';
 import { Header } from './components/Header';
-import type { ActiveTab } from './components/Header';
-import { FirstMemoryView } from './components/FirstMemoryView';
-import { ManifestoView } from './components/ManifestoView';
-import { dishFor } from './scene/dishFor';
-import { SpiceStage, type StageLayout } from './components/SpiceStage';
-import { ArchiveView } from './components/ArchiveView';
-import { AgentCopilotView } from './components/AgentCopilotView';
-import { MemoryReplayTheater } from './components/MemoryReplayTheater';
+import { HomeView } from './components/HomeView';
+import { MemoriesView } from './components/MemoriesView';
+import { MemoryDetail } from './components/MemoryDetail';
+import { Menu } from './components/Menu';
+import { RecallView } from './components/RecallView';
 import { ReliveView } from './components/ReliveView';
-import { HorizontalTimeRiver } from './components/HorizontalTimeRiver';
-import { ProfileView } from './components/ProfileView';
-import { SwiggySyncModal } from './components/SwiggySyncModal';
-import { CinematicWrappedMovie } from './components/CinematicWrappedMovie';
+import { SwiggyLoginGate } from './components/SwiggyLoginGate';
 
+type Screen = 'home' | 'recall' | 'memories' | 'about';
 type Session = 'loading' | 'signed_out' | 'live' | 'sample';
+
+const toStageItem = (memory: OrderMemory) => ({ dish: dishFor(memory), photo: memory.photo });
+
+/** The dishes that take turns behind the login text. */
+const LOGIN_DISHES: StageItem[] = [{ dish: 'cake' }, { dish: 'biryani' }, { dish: 'ramen' }, { dish: 'dosa' }, { dish: 'coffee' }];
+const LOGIN_TURN_MS = 5000;
 
 /** Reads the ?login=... reason left by /callback, then removes it from the address bar. */
 function takeLoginProblem(): string | null {
@@ -40,22 +45,21 @@ export function App() {
     StorageUtils.migrateLegacy();
     return StorageUtils.getCustomMemories();
   });
-  const [activeTab, setActiveTab] = useState<ActiveTab>('archive');
+  const [screen, setScreen] = useState<Screen>('home');
   const [savedOrders, setSavedOrders] = useState<OrderMemory[]>([]);
   const [sampleNotes, setSampleNotes] = useState<OrderMemory[]>([]);
-  const [skippedFirst, setSkippedFirst] = useState(false);
-  const [initialCopilotQuery, setInitialCopilotQuery] = useState('');
-  const [heroSearchQuery, setHeroSearchQuery] = useState('');
-  
-  const [isSyncModalOpen, setIsSyncModalOpen] = useState(false);
-  const [isWrappedMovieOpen, setIsWrappedMovieOpen] = useState(false);
-  const [replayTheaterMemory, setReplayTheaterMemory] = useState<OrderMemory | null>(null);
+  const [query, setQuery] = useState({ text: '', id: 0 });
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isAdding, setIsAdding] = useState(false);
+  const [refresh, setRefresh] = useState<'idle' | 'busy' | 'failed'>('idle');
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [loginDish, setLoginDish] = useState(0);
   const [reliveMemory, setReliveMemory] = useState<OrderMemory | null>(null);
   const [remix, setRemix] = useState<Remix>({});
+  const [isSent, setIsSent] = useState(false);
   const [shownId, setShownId] = useState<string | null>(null);
   const [reliveLink, setReliveLink] = useState<string | null>(takeReliveLink);
   const hasNewOrder = useRef(false);
-  
 
   const isSample = session === 'sample';
   const keptOrders = isSample ? sampleNotes : savedOrders;
@@ -72,6 +76,8 @@ export function App() {
     () => new Set([...customMemories, ...keptOrders].map(memory => memory.id)),
     [customMemories, keptOrders]
   );
+
+  const stageItems = useMemo(() => memories.map(toStageItem), [memories]);
 
   /** Loads live orders. Returns false if Swiggy couldn't be reached, leaving any loaded orders in place. */
   const syncSwiggy = useCallback(async (): Promise<boolean> => {
@@ -106,14 +112,21 @@ export function App() {
   // Each screen starts at its top.
   useEffect(() => {
     window.scrollTo(0, 0);
-  }, [activeTab, skippedFirst]);
+  }, [screen]);
+
+  const isSignedOut = session === 'loading' || session === 'signed_out';
+  useEffect(() => {
+    if (!isSignedOut || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const timer = setInterval(() => setLoginDish(dish => (dish + 1) % LOGIN_DISHES.length), LOGIN_TURN_MS);
+    return () => clearInterval(timer);
+  }, [isSignedOut]);
 
   const handleLogout = () => {
     if (session === 'live') void logoutOfSwiggy();
     setSwiggyMemories([]);
     setSampleNotes([]);
-    setSkippedFirst(false);
-    setActiveTab('archive');
+    setShownId(null);
+    goTo('home');
     setLoginProblem(null);
     setSession('signed_out');
   };
@@ -166,21 +179,40 @@ export function App() {
     StorageUtils.clearCustomMemories();
     setCustomMemories([]);
     setSampleNotes([]);
-    setSkippedFirst(true);
     return true;
   };
 
-  const handleAskAgent = (query: string) => {
-    setInitialCopilotQuery(query);
-    setActiveTab('recall');
+  const closeMenu = useCallback(() => setIsMenuOpen(false), []);
+  const closeAdding = useCallback(() => setIsAdding(false), []);
+  const closeDetail = useCallback(() => setOpenId(null), []);
+
+  const goTo = (next: Screen) => {
+    setIsMenuOpen(false);
+    setScreen(next);
   };
 
-  const handleAddMemory = (newMemory: OrderMemory) => {
-    setCustomMemories(StorageUtils.addCustomMemory(newMemory));
+  const handleAsk = (text: string) => {
+    setQuery(last => ({ text, id: last.id + 1 }));
+    goTo('recall');
+  };
+
+  const handleRefresh = async () => {
+    setRefresh('busy');
+    const isDone = await syncSwiggy();
+    setRefresh(isDone ? 'idle' : 'failed');
+    if (isDone) goTo('home');
+  };
+
+  const showAtHome = (memory: OrderMemory) => {
+    setShownId(memory.id);
+    goTo('home');
   };
 
   const openRelive = (memory: OrderMemory, changes: Remix = {}) => {
+    setOpenId(null);
+    setShownId(memory.id);
     setRemix(changes);
+    setIsSent(false);
     setReliveMemory(memory);
   };
 
@@ -197,15 +229,16 @@ export function App() {
 
   const closeRelive = () => {
     setReliveMemory(null);
+    setIsSent(false);
     // Picks up the new order. Waits until now so an expired login can't close the screen mid-order.
     if (hasNewOrder.current) void syncSwiggy();
     hasNewOrder.current = false;
   };
 
-  if (session === 'loading' || session === 'signed_out') {
+  if (isSignedOut) {
     return (
       <>
-        <SpiceStage key="stage" dish="cake" layout="login" />
+        <DishStage key="stage" items={LOGIN_DISHES} index={loginDish} mode="login" onGo={setLoginDish} />
         <SwiggyLoginGate
           loading={session === 'loading'}
           problem={loginProblem}
@@ -222,157 +255,126 @@ export function App() {
     clearReliveLink();
     setReliveLink(null);
   };
-  const showFirstMemory = activeTab === 'archive' && !skippedFirst && keptIds.size === 0 && memories.length > 0;
 
   // Home opens on the next occasion if one is near, or else on the latest order.
   const shown = memories.find(memory => memory.id === shownId) ?? nextOccasion(memories)?.memory ?? memories[0];
-  const isHome = activeTab === 'archive' && !showFirstMemory;
-  const layout: StageLayout = reliveMemory ? 'order' : isHome && !replayTheaterMemory ? 'home' : 'behind';
+  const opened = memories.find(memory => memory.id === openId);
+  const isCovered = Boolean(opened || isMenuOpen || isAdding || (screen !== 'home' && !reliveMemory));
+  const index = shown ? memories.indexOf(shown) : 0;
+
+  const note = !isLive
+    ? 'Sample orders'
+    : unavailable.length > 0
+      ? `Swiggy didn't return your ${unavailable.join(' or ')} orders this time.`
+      : swiggyMemories.length === 0 ? 'Swiggy returned no recent orders for this account.' : undefined;
 
   return (
     <>
-      <SpiceStage key="stage" dish={reliveMemory ? dishFor(reliveMemory) : shown ? dishFor(shown) : 'thali'} layout={layout} />
-    <div className={`relative min-h-dvh flex flex-col ${reliveMemory ? 'invisible' : ''}`} inert={Boolean(reliveMemory)}>
-      
-      <Header
-        activeTab={activeTab}
-        setActiveTab={(tab) => {
-          setInitialCopilotQuery('');
-          setActiveTab(tab);
-        }}
-        onOpenSyncModal={() => setIsSyncModalOpen(true)}
-        isLive={isLive}
-        onLogout={handleLogout}
+      <DishStage
+        key="stage"
+        items={stageItems}
+        index={index}
+        mode={reliveMemory ? (isSent ? 'sent' : 'order') : isCovered ? 'covered' : 'home'}
+        onGo={next => memories[next] && setShownId(memories[next].id)}
       />
 
-      {(!isLive || unavailable.length > 0 || swiggyMemories.length === 0) && (
-        <p role="status" className="px-5 md:px-12 pb-2 text-base text-[var(--text-secondary)]">
-          {!isLive
-            ? 'Sample orders. Log in with Swiggy to see yours.'
-            : unavailable.length > 0
-              ? `Swiggy didn't return your ${unavailable.join(' or ')} orders this time.`
-              : 'Swiggy returned no recent Food or Instamart orders for this account.'}
-        </p>
-      )}
+      <div className={`app ${screen === 'home' ? 'is-home' : ''} ${reliveMemory ? 'invisible' : ''}`} inert={Boolean(reliveMemory || opened || isMenuOpen || isAdding)}>
+        <Header
+          note={screen === 'home' ? note : undefined}
+          count={screen === 'home' && shown ? `${index + 1}/${memories.length}` : undefined}
+          onHome={() => goTo('home')}
+          onMenu={() => { setRefresh('idle'); setIsMenuOpen(true); }}
+        />
 
-      {isLive && reliveLink && !reliveMemory && (
-        <div role="status" className="px-4 py-4 flex flex-wrap items-center justify-center gap-3 bg-[var(--accent-color)] text-[var(--on-accent)] text-center">
-          {linkedMemory ? (
-            <>
-              <span>Your reminder: {linkedMemory.festivalOrEvent ?? linkedMemory.title}</span>
-              <button onClick={() => { openRelive(linkedMemory); closeReliveLink(); }} className="px-4 py-2 rounded-lg bg-[#10231e] text-[#f7f3e8] font-bold">Have it again</button>
-            </>
+        {isLive && reliveLink && !reliveMemory && (
+          <div role="status" className="reminder">
+            {linkedMemory ? (
+              <>
+                <span>Your reminder: {linkedMemory.festivalOrEvent ?? linkedMemory.title}</span>
+                <button onClick={() => { openRelive(linkedMemory); closeReliveLink(); }} className="link">Order again</button>
+              </>
+            ) : (
+              <span>The memory in your reminder isn't saved in this browser. Open the link where you saved it.</span>
+            )}
+            <button onClick={closeReliveLink} className="link">Dismiss</button>
+          </div>
+        )}
+
+        {/* On home only the words take clicks, so the dish behind them can be swiped. */}
+        <main>
+          {screen === 'home' && (shown ? (
+            <HomeView
+              memories={memories}
+              current={shown}
+              isCovered={Boolean(reliveMemory) || isCovered}
+              onShow={memory => setShownId(memory.id)}
+              keptIds={keptIds}
+              isSample={isSample}
+              onOpen={memory => setOpenId(memory.id)}
+              onRelive={openRelive}
+            />
           ) : (
-            <span>The memory in your reminder isn't saved in this browser. Open the link where you saved it.</span>
+            <div className="page">
+              <h1>No orders yet</h1>
+              <p className="page-lead">Order something on Swiggy, then come back to save it as a memory. You can also add an old meal yourself.</p>
+              <button onClick={() => setIsAdding(true)} className="line-action is-inline">Add an order</button>
+            </div>
+          ))}
+          {screen === 'recall' && <RecallView key={query.id} memories={memories} firstQuery={query.text} onShow={showAtHome} onRelive={openRelive} />}
+          {screen === 'memories' && (
+            <MemoriesView memories={memories} keptCount={keptIds.size} onShow={showAtHome} onRelive={openRelive} onForgetAll={handleForgetAll} />
           )}
-          <button onClick={closeReliveLink} className="px-3 py-2 underline">Dismiss</button>
-        </div>
+          {screen === 'about' && <AboutView isLive={isLive} />}
+        </main>
+      </div>
+
+      {isMenuOpen && (
+        <Menu
+          isLive={isLive}
+          isRefreshing={refresh === 'busy'}
+          refreshFailed={refresh === 'failed'}
+          onAsk={handleAsk}
+          onMemories={() => goTo('memories')}
+          onAdd={() => { setIsMenuOpen(false); setIsAdding(true); }}
+          onAbout={() => goTo('about')}
+          onRefresh={() => void handleRefresh()}
+          onLogout={handleLogout}
+          onClose={closeMenu}
+        />
       )}
 
-      <main className={`flex-1 ${isHome ? 'flex flex-col' : 'pb-16'}`}>
-        {activeTab === 'manifesto' && (
-          <ManifestoView
-            onEnterArchive={() => {
-              if (heroSearchQuery) {
-                handleAskAgent(heroSearchQuery);
-              } else {
-                setActiveTab('archive');
-              }
-            }}
-            searchQuery={heroSearchQuery}
-            onSearchChange={setHeroSearchQuery}
-            onOpenSync={() => setIsSyncModalOpen(true)}
-          />
-        )}
+      {isAdding && (
+        <AddOrderSheet
+          onAdd={memory => {
+            setCustomMemories(StorageUtils.addCustomMemory(memory));
+            setIsAdding(false);
+            showAtHome(memory);
+          }}
+          onClose={closeAdding}
+        />
+      )}
 
-        {showFirstMemory && (
-          <FirstMemoryView
-            orders={memories}
-            isSample={isSample}
-            onSave={handleSaveNote}
-            onSkip={() => setSkippedFirst(true)}
-          />
-        )}
+      {opened && (
+        <MemoryDetail
+          key={opened.id}
+          memory={opened}
+          isKept={keptIds.has(opened.id)}
+          isSample={isSample}
+          onSave={handleSaveNote}
+          onForget={handleForget}
+          onClose={closeDetail}
+          onRelive={openRelive}
+        />
+      )}
 
-        {isHome && !shown && <p className="px-5 py-24 text-center">No orders yet. Order something on Swiggy, then come back to save it as a memory.</p>}
-        {isHome && shown && (
-          <ArchiveView
-            memories={memories}
-            current={shown}
-            isCovered={Boolean(reliveMemory || replayTheaterMemory || isSyncModalOpen)}
-            onShow={memory => setShownId(memory.id)}
-            keptIds={keptIds}
-            isSample={isSample}
-            onOpen={(mem) => setReplayTheaterMemory(mem)}
-            onRelive={openRelive}
-            onAsk={handleAskAgent}
-          />
-        )}
-
-        {activeTab === 'recall' && (
-          <AgentCopilotView
-            memories={memories}
-            onRelive={openRelive}
-            key={initialCopilotQuery}
-            initialQuery={initialCopilotQuery}
-          />
-        )}
-
-        {activeTab === 'rewind' && (
-          <HorizontalTimeRiver
-            memories={memories}
-            onSelectMemory={(mem) => setReplayTheaterMemory(mem)}
-            onRelive={openRelive}
-          />
-        )}
-
-        {activeTab === 'profile' && (
-          <ProfileView
-            isLive={isLive}
-            keptCount={keptIds.size}
-            onForgetAll={handleForgetAll}
-            memories={memories}
-            onSelectMemory={(mem) => setReplayTheaterMemory(mem)}
-            onRelive={openRelive}
-          />
-        )}
-      </main>
-
-      <MemoryReplayTheater
-        key={replayTheaterMemory?.id}
-        memory={replayTheaterMemory}
-        isKept={replayTheaterMemory !== null && keptIds.has(replayTheaterMemory.id)}
-        isSample={isSample}
-        onSave={async (memory) => {
-          const saved = await handleSaveNote(memory);
-          if (saved) setReplayTheaterMemory(memory);
-          return saved;
-        }}
-        onForget={handleForget}
-        onClose={() => setReplayTheaterMemory(null)}
-        onRelive={openRelive}
-      />
-
-      <SwiggySyncModal
-        isOpen={isSyncModalOpen}
-        onClose={() => setIsSyncModalOpen(false)}
-        onAddMemory={handleAddMemory}
-        isLive={isLive}
-        onSync={syncSwiggy}
-      />
-
-      <CinematicWrappedMovie
-        isOpen={isWrappedMovieOpen && memories.length > 0}
-        onClose={() => setIsWrappedMovieOpen(false)}
-        memories={memories}
-      />
-    </div>
       {reliveMemory && (
         <ReliveView
           key={reliveMemory.id}
           memory={reliveMemory}
           firstRemix={remix}
           isSample={isSample}
+          isSent={isSent}
+          onSent={() => setIsSent(true)}
           onOrdered={handleOrdered}
           onClose={closeRelive}
         />

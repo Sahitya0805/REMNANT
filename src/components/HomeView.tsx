@@ -1,0 +1,76 @@
+import React, { useEffect } from 'react';
+import { CalendarPlus } from 'lucide-react';
+import type { OrderMemory } from '../types/memory';
+import { headingFor } from '../utils/heading';
+import { downloadReminder, nextOccasion, repeatsOnDate, type Upcoming } from '../utils/occasions';
+
+interface HomeViewProps {
+  memories: OrderMemory[];
+  current: OrderMemory;
+  keptIds: Set<string>;
+  isSample: boolean;
+  /** Another screen is on top, so arrow keys belong to it. */
+  isCovered: boolean;
+  onShow: (memory: OrderMemory) => void;
+  onOpen: (memory: OrderMemory) => void;
+  onRelive: (memory: OrderMemory) => void;
+}
+
+const howSoon = (days: number) => (days === 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`);
+
+const yearsSince = ({ memory, date }: Upcoming) => {
+  const years = date.getFullYear() - Number(memory.date.slice(0, 4));
+  return years === 1 ? 'A year' : `${years} years`;
+};
+
+/** Home: the words in the corners. The dish between them is drawn by DishStage. */
+export const HomeView: React.FC<HomeViewProps> = ({ memories, current, keptIds, isSample, isCovered, onShow, onOpen, onRelive }) => {
+  const index = memories.indexOf(current);
+  const { title, line } = headingFor(current);
+  const upcoming = nextOccasion(memories);
+  const isNext = upcoming?.memory === current;
+
+  useEffect(() => {
+    if (isCovered) return;
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.target as HTMLElement).closest('input, textarea, select')) return;
+      const next = memories[index + (event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : NaN)];
+      if (next) onShow(next);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
+  return (
+    <div className="home">
+      <div className="home-words" aria-live="polite">
+        {upcoming && isNext && (
+          <p className="home-soon">
+            {repeatsOnDate(current) ? `Coming up ${howSoon(upcoming.daysAway)}` : `${yearsSince(upcoming)} since this ${howSoon(upcoming.daysAway)}`}
+            {!isSample && keptIds.has(current.id) && (
+              <button onClick={() => downloadReminder(current)} aria-label="Add a calendar reminder" title="Add a calendar reminder"><CalendarPlus className="w-5 h-5" /></button>
+            )}
+          </p>
+        )}
+        <h1 key={current.id} aria-label={title}>
+          {title.split(' ').map((word, w, words) => (
+            <React.Fragment key={w}>
+              <span aria-hidden="true" className="word">
+                {[...word].map((letter, l) => (
+                  <span key={l} style={{ animationDelay: `${(words.slice(0, w).join(' ').length + l) * 28}ms` }}>{letter}</span>
+                ))}
+              </span>{' '}
+            </React.Fragment>
+          ))}
+        </h1>
+        <p>{line}</p>
+        <button onClick={() => onOpen(current)} className="link">{keptIds.has(current.id) ? 'See the memory' : 'Save this memory'}</button>
+      </div>
+      {current.category !== 'Dineout' && <button onClick={() => onRelive(current)} className="line-action">Order again</button>}
+      <nav aria-label="Move between memories" className="sr-only">
+        <button onClick={() => onShow(memories[index - 1])} disabled={index === 0}>Previous memory</button>
+        <button onClick={() => onShow(memories[index + 1])} disabled={index === memories.length - 1}>Next memory</button>
+      </nav>
+    </div>
+  );
+};

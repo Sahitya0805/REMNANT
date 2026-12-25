@@ -12,9 +12,6 @@ interface MemoryNoteFormProps {
   onCancel: () => void;
 }
 
-const FIELD = 'w-full bg-[var(--bg-primary)] border border-[var(--border-color)] rounded-xl px-3 py-2.5 text-base text-[var(--text-primary)] placeholder-[var(--text-secondary)] outline-none focus:border-[var(--accent-color)]';
-const LABEL = 'block text-base font-medium text-[var(--text-primary)] mb-1';
-
 export const MemoryNoteForm: React.FC<MemoryNoteFormProps> = ({ memory, isSample, onSave, onCancel }) => {
   const [occasion, setOccasion] = useState(memory.festivalOrEvent ?? '');
   const [people, setPeople] = useState(memory.companions.join(', '));
@@ -57,31 +54,31 @@ export const MemoryNoteForm: React.FC<MemoryNoteFormProps> = ({ memory, isSample
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 text-left">
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <form onSubmit={handleSubmit} className="fields">
+      <div className="fields-pair">
         <div>
-          <label htmlFor="note-occasion" className={LABEL}>Occasion</label>
-          <input id="note-occasion" value={occasion} onChange={e => setOccasion(e.target.value)} maxLength={80} placeholder="Mom's birthday" className={FIELD} />
+          <label htmlFor="note-occasion">Occasion</label>
+          <input id="note-occasion" value={occasion} onChange={e => setOccasion(e.target.value)} maxLength={80} placeholder="Mom's birthday" />
         </div>
         <div>
-          <label htmlFor="note-people" className={LABEL}>Who was with you?</label>
-          <input id="note-people" value={people} onChange={e => setPeople(e.target.value)} maxLength={120} placeholder="Mom, Dad" className={FIELD} />
+          <label htmlFor="note-people">Who was with you?</label>
+          <input id="note-people" value={people} onChange={e => setPeople(e.target.value)} maxLength={120} placeholder="Mom, Dad" />
         </div>
       </div>
 
       <div>
-        <label htmlFor="note-text" className={LABEL}>What do you want to remember?</label>
-        <textarea id="note-text" value={note} onChange={e => setNote(e.target.value)} maxLength={1000} rows={3} className={FIELD} />
+        <label htmlFor="note-text">What do you want to remember?</label>
+        <textarea id="note-text" value={note} onChange={e => setNote(e.target.value)} maxLength={1000} rows={3} />
       </div>
 
       <div className="flex items-center gap-4">
-        {photo && <img src={photo} alt="Chosen for this memory" className="w-20 h-20 rounded-xl object-cover" />}
-        <label className="cursor-pointer text-base px-4 py-2.5 rounded-xl border border-[var(--border-color)] text-[var(--text-primary)] hover:border-[var(--accent-color)] focus-within:border-[var(--accent-color)]">
+        {photo && <img src={photo} alt="Chosen for this memory" className="w-20 h-20 rounded-full object-cover" />}
+        <label className="link cursor-pointer focus-within:outline-2">
           {photo ? 'Change photo' : 'Add a photo'}
           <input type="file" accept="image/*" onChange={handlePhoto} className="sr-only" />
         </label>
         {photo && (
-          <button type="button" onClick={() => setPhoto(undefined)} className="text-base text-[var(--text-secondary)] underline">
+          <button type="button" onClick={() => setPhoto(undefined)} className="link">
             Remove photo
           </button>
         )}
@@ -101,11 +98,11 @@ export const MemoryNoteForm: React.FC<MemoryNoteFormProps> = ({ memory, isSample
 
       {problem && <p role="alert" className="text-base text-[var(--problem)]">{problem}</p>}
 
-      <div className="flex gap-3">
-        <button type="submit" disabled={isSaving} className="flex-1 py-3 bg-[var(--accent-color)] hover:bg-[var(--accent-hover)] text-[var(--on-accent)] font-bold text-base rounded-xl disabled:opacity-50">
+      <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
+        <button type="submit" disabled={isSaving} className="line-action is-inline">
           {isSaving ? 'Saving…' : 'Save memory'}
         </button>
-        <button type="button" onClick={onCancel} className="px-5 py-3 text-base text-[var(--text-secondary)] border border-[var(--border-color)] rounded-xl">
+        <button type="button" onClick={onCancel} className="link">
           Cancel
         </button>
       </div>

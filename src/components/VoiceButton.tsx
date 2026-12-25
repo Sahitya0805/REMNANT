@@ -57,12 +57,12 @@ export const VoiceButton: React.FC<{ onHeard: (text: string) => void }> = ({ onH
         onClick={listen}
         aria-pressed={isListening}
         aria-label={isListening ? 'Stop listening' : 'Speak'}
-        className={`p-2 rounded-full text-[var(--accent-text)] hover:text-[var(--accent-text)] ${isListening ? 'bg-[var(--accent-color)]/20 animate-pulse' : ''}`}
+        className={`p-3 rounded-full ${isListening ? 'bg-[var(--accent-color)] animate-pulse' : ''}`}
       >
         <Mic className="w-5 h-5" />
       </button>
       {(isListening || problem) && (
-        <span role="status" className="absolute bottom-full left-0 mb-2 px-3 pt-2 pb-1.5 rounded-lg bg-[#f7f3e8] text-[#10231e] text-base">
+        <span role="status" className="absolute top-full left-0 mt-2">
           {isListening ? "Listening… Your browser's speech service turns this into text." : problem}
         </span>
       )}
