@@ -9,16 +9,23 @@ const VEG = /\b(but|make it|make them|only|all|in)\s+(pure\s+)?veg(etarian)?\b|(
 const BUDGET = /\b(under|below|within|less than|max(imum)?|up\s?to)\s*(₹|rs\.?|inr)?\s*(\d{1,2},\d{3}|\d{2,5})\b(\s*(rupees|rs|bucks))?/i;
 const MORE = /\b(double|twice|triple|thrice)\b(\s+(it|that|the order|the quantity))?/i;
 
+const ASKS_FOR_TABLE = /\b(book|reserve)\b(\s+(me|us))?(\s+(a|the))?(\s+table)?(\s+(at|for))?|\btable\s+(at|for)\b/i;
+
 export interface MemoryRequest {
   /** The words that describe the memory, without the changes asked for. */
   search: string;
   remix: Remix;
   wantsToOrder: boolean;
+  /** "Book a table at Toit" goes back to the place instead of ordering from it. */
+  wantsTable: boolean;
 }
 
 /** Splits "order Mom's birthday cake but veg, under ₹500" into the memory, the changes, and whether to order. */
 export function readRequest(query: string): MemoryRequest {
-  if (ASKS_ABOUT_THE_PAST.test(query)) return { search: query, remix: {}, wantsToOrder: false };
+  if (ASKS_ABOUT_THE_PAST.test(query)) return { search: query, remix: {}, wantsToOrder: false, wantsTable: false };
+  if (ASKS_FOR_TABLE.test(query)) {
+    return { search: query.replace(ASKS_FOR_TABLE, ' ').replace(/\s+/g, ' ').trim(), remix: {}, wantsToOrder: false, wantsTable: true };
+  }
   const more = query.match(MORE)?.[1].toLowerCase();
   const maxPrice = Number(query.match(BUDGET)?.[4].replace(',', '')) || undefined;
   const remix: Remix = {
@@ -27,7 +34,7 @@ export function readRequest(query: string): MemoryRequest {
     ...(more ? { times: /tri|thr/.test(more) ? 3 : 2 } : {}),
   };
   const search = query.replace(VEG, ' ').replace(BUDGET, ' ').replace(MORE, ' ').replace(/\s+/g, ' ').trim();
-  return { search, remix, wantsToOrder: ASKS_TO_ORDER.test(query) || Object.keys(remix).length > 0 };
+  return { search, remix, wantsToOrder: ASKS_TO_ORDER.test(query) || Object.keys(remix).length > 0, wantsTable: false };
 }
 
 export const describeRemix = ({ vegOnly, times, maxPrice }: Remix): string =>

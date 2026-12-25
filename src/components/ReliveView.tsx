@@ -39,7 +39,6 @@ export const ReliveView: React.FC<ReliveViewProps> = ({ memory, firstRemix, isSa
   const [busyBasket, setBusyBasket] = useState<number | null>(null);
 
   const steps = isSample ? practiceRelive : liveRelive;
-  const isTable = memory.category === 'Dineout';
 
   const fail = (error: unknown) => setFailure(error instanceof SignedOutError ? 'signed_out' : 'unavailable');
 
@@ -73,8 +72,8 @@ export const ReliveView: React.FC<ReliveViewProps> = ({ memory, firstRemix, isSa
   }, [firstRemix, search, steps]);
 
   useEffect(() => {
-    if (!isTable) void start();
-  }, [isTable, start]);
+    void start();
+  }, [start]);
 
   const change = (changes: Remix) => {
     const next = { ...remix, ...changes };
@@ -111,7 +110,7 @@ export const ReliveView: React.FC<ReliveViewProps> = ({ memory, firstRemix, isSa
 
         {isSample && !isSent && <p className="text-[var(--text-secondary)]">Practice run with a sample order. Nothing is sent to Swiggy, and prices are made up.</p>}
 
-        {!isTable && !isBusy && !isSent && (
+        {!isBusy && !isSent && (
           <div role="group" aria-label="Change this order" className="choices">
             <button onClick={() => change({ vegOnly: !remix.vegOnly })} aria-pressed={Boolean(remix.vegOnly)}>Veg only</button>
             <button onClick={() => change({ times: remix.times ? undefined : 2 })} aria-pressed={Boolean(remix.times)}>
@@ -123,9 +122,7 @@ export const ReliveView: React.FC<ReliveViewProps> = ({ memory, firstRemix, isSa
           </div>
         )}
 
-        {isTable && <p>This was a table booking. Remnant can order food and groceries again, but it can't book tables yet.</p>}
-
-        {!isTable && !failure && !addresses && <p role="status" className="py-10 text-center animate-pulse">Getting your saved addresses…</p>}
+        {!failure && !addresses && <p role="status" className="py-10 text-center animate-pulse">Getting your saved addresses…</p>}
 
         {addresses?.length === 0 && <p>Your Swiggy account has no saved address. Add one in the Swiggy app, then try again.</p>}
 

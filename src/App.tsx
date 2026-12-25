@@ -17,10 +17,15 @@ import { MemoriesView } from './components/MemoriesView';
 import { MemoryDetail } from './components/MemoryDetail';
 import { Menu } from './components/Menu';
 import { RecallView } from './components/RecallView';
+import { PictureSheet, type PictureRequest } from './components/PictureSheet';
 import { ReliveView } from './components/ReliveView';
 import { SwiggyLoginGate } from './components/SwiggyLoginGate';
+import { TableView } from './components/TableView';
+import { YearView } from './components/YearView';
+import { pickForNow } from './ai/pick';
+import { downloadBackup, readBackup } from './utils/backup';
 
-type Screen = 'home' | 'recall' | 'memories' | 'about';
+type Screen = 'home' | 'recall' | 'memories' | 'year' | 'about';
 type Session = 'loading' | 'signed_out' | 'live' | 'sample';
 
 const toStageItem = (memory: OrderMemory) => ({ dish: dishFor(memory), photo: memory.photo });
@@ -57,6 +62,8 @@ export function App() {
   const [reliveMemory, setReliveMemory] = useState<OrderMemory | null>(null);
   const [remix, setRemix] = useState<Remix>({});
   const [isSent, setIsSent] = useState(false);
+  const [tableMemory, setTableMemory] = useState<OrderMemory | null>(null);
+  const [picture, setPicture] = useState<PictureRequest | null>(null);
   const [shownId, setShownId] = useState<string | null>(null);
   const [reliveLink, setReliveLink] = useState<string | null>(takeReliveLink);
   const hasNewOrder = useRef(false);
@@ -182,6 +189,23 @@ export function App() {
     return true;
   };
 
+  const handleRestore = async (file: File): Promise<number | null> => {
+    const found = await readBackup(file);
+    if (!found) return null;
+    const isNew = found.filter(memory => !keptIds.has(memory.id));
+    try {
+      for (const memory of isNew) await SavedOrders.save(memory);
+    } catch (error) {
+      console.error('Bringing back a backup failed:', error);
+      return null;
+    }
+    // Choosing the file is a choice to keep them here.
+    if (isNew.length) SavedOrders.recordConsent();
+    setSavedOrders(list => [...isNew, ...list]);
+    return isNew.length;
+  };
+
+  const closePicture = useCallback(() => setPicture(null), []);
   const closeMenu = useCallback(() => setIsMenuOpen(false), []);
   const closeAdding = useCallback(() => setIsAdding(false), []);
   const closeDetail = useCallback(() => setOpenId(null), []);
@@ -208,7 +232,19 @@ export function App() {
     goTo('home');
   };
 
+  const openTable = (memory: OrderMemory) => {
+    setOpenId(null);
+    setShownId(memory.id);
+    setIsSent(false);
+    setTableMemory(memory);
+  };
+
+  /** Has it again: a table for a place someone went to, or an order for everything else. */
   const openRelive = (memory: OrderMemory, changes: Remix = {}) => {
+    if (memory.category === 'Dineout') {
+      openTable(memory);
+      return;
+    }
     setOpenId(null);
     setShownId(memory.id);
     setRemix(changes);
@@ -229,6 +265,7 @@ export function App() {
 
   const closeRelive = () => {
     setReliveMemory(null);
+    setTableMemory(null);
     setIsSent(false);
     // Picks up the new order. Waits until now so an expired login can't close the screen mid-order.
     if (hasNewOrder.current) void syncSwiggy();
@@ -259,7 +296,8 @@ export function App() {
   // Home opens on the next occasion if one is near, or else on the latest order.
   const shown = memories.find(memory => memory.id === shownId) ?? nextOccasion(memories)?.memory ?? memories[0];
   const opened = memories.find(memory => memory.id === openId);
-  const isCovered = Boolean(opened || isMenuOpen || isAdding || (screen !== 'home' && !reliveMemory));
+  const isCovered = Boolean(opened || isMenuOpen || isAdding || (screen !== 'home' && !reliveMemory && !tableMemory));
+  const isOrdering = Boolean(reliveMemory || tableMemory);
   const index = shown ? memories.indexOf(shown) : 0;
 
   const note = !isLive
@@ -274,11 +312,11 @@ export function App() {
         key="stage"
         items={stageItems}
         index={index}
-        mode={reliveMemory ? (isSent ? 'sent' : 'order') : isCovered ? 'covered' : 'home'}
+        mode={isOrdering ? (isSent ? 'sent' : 'order') : isCovered ? 'covered' : 'home'}
         onGo={next => memories[next] && setShownId(memories[next].id)}
       />
 
-      <div className={`app ${screen === 'home' ? 'is-home' : ''} ${reliveMemory ? 'invisible' : ''}`} inert={Boolean(reliveMemory || opened || isMenuOpen || isAdding)}>
+      <div className={`app ${screen === 'home' ? 'is-home' : ''} ${isOrdering ? 'invisible' : ''}`} inert={Boolean(isOrdering || opened || isMenuOpen || isAdding || picture)}>
         <Header
           note={screen === 'home' ? note : undefined}
           count={screen === 'home' && shown ? `${index + 1}/${memories.length}` : undefined}
@@ -286,7 +324,7 @@ export function App() {
           onMenu={() => { setRefresh('idle'); setIsMenuOpen(true); }}
         />
 
-        {isLive && reliveLink && !reliveMemory && (
+        {isLive && reliveLink && !isOrdering && (
           <div role="status" className="reminder">
             {linkedMemory ? (
               <>
@@ -306,7 +344,7 @@ export function App() {
             <HomeView
               memories={memories}
               current={shown}
-              isCovered={Boolean(reliveMemory) || isCovered}
+              isCovered={isOrdering || isCovered}
               onShow={memory => setShownId(memory.id)}
               keptIds={keptIds}
               isSample={isSample}
@@ -320,10 +358,19 @@ export function App() {
               <button onClick={() => setIsAdding(true)} className="line-action is-inline">Add an order</button>
             </div>
           ))}
-          {screen === 'recall' && <RecallView key={query.id} memories={memories} firstQuery={query.text} onShow={showAtHome} onRelive={openRelive} />}
+          {screen === 'recall' && <RecallView key={query.id} memories={memories} firstQuery={query.text} onShow={showAtHome} onRelive={openRelive} onTable={openTable} />}
           {screen === 'memories' && (
-            <MemoriesView memories={memories} keptCount={keptIds.size} onShow={showAtHome} onRelive={openRelive} onForgetAll={handleForgetAll} />
+            <MemoriesView
+              memories={memories}
+              keptCount={keptIds.size}
+              onShow={showAtHome}
+              onRelive={openRelive}
+              onForgetAll={handleForgetAll}
+              onBackup={isSample ? undefined : () => downloadBackup(memories.filter(memory => keptIds.has(memory.id)))}
+              onRestore={isSample ? undefined : handleRestore}
+            />
           )}
+          {screen === 'year' && <YearView memories={memories} isSample={isSample} onShare={setPicture} />}
           {screen === 'about' && <AboutView isLive={isLive} />}
         </main>
       </div>
@@ -335,6 +382,12 @@ export function App() {
           refreshFailed={refresh === 'failed'}
           onAsk={handleAsk}
           onMemories={() => goTo('memories')}
+          onYear={() => goTo('year')}
+          onPick={() => {
+            const picked = pickForNow(memories, shown);
+            if (picked) showAtHome(picked);
+            else closeMenu();
+          }}
           onAdd={() => { setIsMenuOpen(false); setIsAdding(true); }}
           onAbout={() => goTo('about')}
           onRefresh={() => void handleRefresh()}
@@ -364,6 +417,21 @@ export function App() {
           onForget={handleForget}
           onClose={closeDetail}
           onRelive={openRelive}
+          onTable={openTable}
+          onShare={setPicture}
+        />
+      )}
+
+      {picture && <PictureSheet picture={picture} onClose={closePicture} />}
+
+      {tableMemory && (
+        <TableView
+          key={tableMemory.id}
+          memory={tableMemory}
+          isSample={isSample}
+          isSent={isSent}
+          onBooked={() => setIsSent(true)}
+          onClose={closeRelive}
         />
       )}
 

@@ -7,6 +7,8 @@ interface MenuProps {
   refreshFailed: boolean;
   onAsk: (query: string) => void;
   onMemories: () => void;
+  onYear: () => void;
+  onPick: () => void;
   onAdd: () => void;
   onAbout: () => void;
   onRefresh: () => void;
@@ -15,7 +17,7 @@ interface MenuProps {
 }
 
 /** Everything that isn't the current memory, kept off the home screen. */
-export const Menu: React.FC<MenuProps> = ({ isLive, isRefreshing, refreshFailed, onAsk, onMemories, onAdd, onAbout, onRefresh, onLogout, onClose }) => {
+export const Menu: React.FC<MenuProps> = ({ isLive, isRefreshing, refreshFailed, onAsk, onMemories, onYear, onPick, onAdd, onAbout, onRefresh, onLogout, onClose }) => {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
     window.addEventListener('keydown', onKey);
@@ -32,6 +34,8 @@ export const Menu: React.FC<MenuProps> = ({ isLive, isRefreshing, refreshFailed,
         <AskBar onAsk={onAsk} />
         <nav className="menu-links">
           <button onClick={onMemories}>All memories</button>
+          <button onClick={onYear}>Your year</button>
+          <button onClick={onPick}>Pick for me</button>
           <button onClick={onAdd}>Add an order</button>
           <button onClick={onAbout}>About</button>
           {isLive

@@ -13,6 +13,7 @@ interface HomeViewProps {
   isCovered: boolean;
   onShow: (memory: OrderMemory) => void;
   onOpen: (memory: OrderMemory) => void;
+  /** Orders it again, or books the table again. */
   onRelive: (memory: OrderMemory) => void;
 }
 
@@ -66,7 +67,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ memories, current, keptIds, 
         <p>{line}</p>
         <button onClick={() => onOpen(current)} className="link">{keptIds.has(current.id) ? 'See the memory' : 'Save this memory'}</button>
       </div>
-      {current.category !== 'Dineout' && <button onClick={() => onRelive(current)} className="line-action">Order again</button>}
+      <button onClick={() => onRelive(current)} className="line-action">{current.category === 'Dineout' ? 'Book again' : 'Order again'}</button>
       <nav aria-label="Move between memories" className="sr-only">
         <button onClick={() => onShow(memories[index - 1])} disabled={index === 0}>Previous memory</button>
         <button onClick={() => onShow(memories[index + 1])} disabled={index === memories.length - 1}>Next memory</button>

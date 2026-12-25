@@ -10,6 +10,10 @@ interface MemoriesViewProps {
   onShow: (memory: OrderMemory) => void;
   onRelive: (memory: OrderMemory) => void;
   onForgetAll: () => Promise<boolean>;
+  /** Left out for the samples, which are never kept. */
+  onBackup?: () => void;
+  /** Adds the memories in a backup file. Returns how many were new, or null if they couldn't be added. */
+  onRestore?: (file: File) => Promise<number | null>;
 }
 
 const COLLECTIONS: { name: string; includes: (memory: OrderMemory) => boolean }[] = [
@@ -22,9 +26,10 @@ const COLLECTIONS: { name: string; includes: (memory: OrderMemory) => boolean }[
 ];
 
 /** Every memory by month, and the way to delete the saved ones. */
-export const MemoriesView: React.FC<MemoriesViewProps> = ({ memories, keptCount, onShow, onRelive, onForgetAll }) => {
+export const MemoriesView: React.FC<MemoriesViewProps> = ({ memories, keptCount, onShow, onRelive, onForgetAll, onBackup, onRestore }) => {
   const [chosen, setChosen] = useState<string | null>(null);
   const [deleteState, setDeleteState] = useState<'idle' | 'confirm' | 'done' | 'failed'>('idle');
+  const [restored, setRestored] = useState<number | null | undefined>();
   const collections = COLLECTIONS.filter(collection => memories.some(collection.includes));
   const active = collections.find(collection => collection.name === chosen);
   const shown = active ? memories.filter(active.includes) : memories;
@@ -53,6 +58,27 @@ export const MemoriesView: React.FC<MemoriesViewProps> = ({ memories, keptCount,
           {keptCount === 0 ? 'Nothing is saved yet.' : `${keptCount} saved.`} Saved memories stay only in this browser, so other devices don't show them, and
           clearing the browser's data removes them. Deleting them here doesn't change your Swiggy account.
         </p>
+        {onRestore && (
+          <div className="flex flex-wrap items-center gap-x-6">
+            {keptCount > 0 && <button onClick={onBackup} className="link">Download a backup</button>}
+            <label className="link cursor-pointer focus-within:outline-2">
+              Bring back a backup
+              <input
+                type="file"
+                accept="application/json,.json"
+                className="sr-only"
+                onChange={async event => {
+                  const [file] = event.target.files ?? [];
+                  event.target.value = '';
+                  if (file) setRestored(await onRestore(file));
+                }}
+              />
+            </label>
+          </div>
+        )}
+        {restored !== undefined && (restored === null
+          ? <p role="alert" className="text-[var(--problem)]">That file couldn't be used. Choose one you downloaded from Remnant.</p>
+          : <p role="status">{restored === 0 ? 'Everything in that backup is already here.' : `${restored} brought back.`}</p>)}
         {deleteState === 'confirm' ? (
           <div className="flex flex-wrap items-center gap-4">
             <span>Delete every saved memory, note and photo? This can't be undone.</span>

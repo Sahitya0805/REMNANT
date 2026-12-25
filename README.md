@@ -22,6 +22,8 @@ People don't remember restaurant names or receipt numbers — they remember mome
 - **Search**: Type or say what you remember. It searches your orders by dish, restaurant, month, weekday or late night, and says so when nothing matches.
 - **Live Swiggy orders**: Log in on Swiggy's own page to see your 15 latest Food orders and the last 15 days of Instamart. Swiggy MCP has no Dineout booking history.
 - **Saved memories**: Save an order with an occasion, people, a note and a photo. Saved orders stay in this browser (IndexedDB) after Swiggy stops returning them, until the user deletes them.
+- **Book a table again**: Finds a remembered place on Swiggy Dineout, shows its free tables for the next seven days, and books one after the user picks a time and confirms.
+- **Share, look back, back up**: Turn a memory or a year of meals into a picture, let the app pick something to have, and download saved memories to move them to another browser.
 - **Order again**: Ask to "order what we had on Mom's birthday". REMNANT finds the order, checks what is available now, looks for an open restaurant or Instamart for anything missing, and shows Swiggy's bill. Nothing is ordered until the user picks a payment method and confirms. Food orders are limited to ₹1000 by Swiggy. Sample orders use a practice run that never contacts Swiggy.
 
 ---

@@ -7,6 +7,7 @@ import { longDate } from '../utils/dates';
 import { headingFor } from '../utils/heading';
 import { downloadReminder } from '../utils/occasions';
 import { MemoryNoteForm } from './MemoryNoteForm';
+import type { PictureRequest } from './PictureSheet';
 
 interface MemoryDetailProps {
   memory: OrderMemory;
@@ -16,15 +17,17 @@ interface MemoryDetailProps {
   onForget: (id: string) => Promise<boolean>;
   onClose: () => void;
   onRelive: (memory: OrderMemory) => void;
+  onTable: (memory: OrderMemory) => void;
+  onShare: (picture: PictureRequest) => void;
 }
 
 /** One memory in full: the story, the order, and a form to save or change it. */
-export const MemoryDetail: React.FC<MemoryDetailProps> = ({ memory, isKept, isSample, onSave, onForget, onClose, onRelive }) => {
+export const MemoryDetail: React.FC<MemoryDetailProps> = ({ memory, isKept, isSample, onSave, onForget, onClose, onRelive, onTable, onShare }) => {
   // Saving is why an unsaved memory was opened, so its form is ready.
   const [isEditing, setIsEditing] = useState(!isKept);
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteFailed, setDeleteFailed] = useState(false);
-  const { title } = headingFor(memory);
+  const { title, line } = headingFor(memory);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
@@ -80,9 +83,11 @@ export const MemoryDetail: React.FC<MemoryDetailProps> = ({ memory, isKept, isSa
                 {details.map(([label, value]) => <div key={label} className="text-[var(--text-secondary)]"><dt>{label}</dt><dd>{value}</dd></div>)}
               </dl>
 
-              {memory.category !== 'Dineout' && <button onClick={() => onRelive(memory)} className="line-action is-inline">Order again</button>}
+              <button onClick={() => onRelive(memory)} className="line-action is-inline">{memory.category === 'Dineout' ? 'Book again' : 'Order again'}</button>
 
               <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+                {memory.category === 'Food' && <button onClick={() => onTable(memory)} className="link">Book a table there</button>}
+                <button onClick={() => onShare({ dish: dishFor(memory), photo: memory.photo, title, lines: [line] })} className="link">Share as a picture</button>
                 <button onClick={() => setIsEditing(true)} className="link">{isKept ? 'Edit this memory' : 'Save this memory'}</button>
                 {isKept && !isSample && memory.festivalOrEvent && memory.category !== 'Dineout' && (
                   <button onClick={() => downloadReminder(memory)} className="link">Remind me next time</button>

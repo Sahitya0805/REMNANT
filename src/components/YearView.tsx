@@ -1,0 +1,86 @@
+import React, { useState } from 'react';
+import { isLateNight } from '../ai/semanticSearch';
+import { TimelineGenerator } from '../ai/timelineGenerator';
+import { dishFor } from '../stage/dishFor';
+import { dishPicture } from '../stage/dishes';
+import type { OrderMemory } from '../types/memory';
+import { headingFor } from '../utils/heading';
+import type { PictureRequest } from './PictureSheet';
+
+interface YearViewProps {
+  memories: OrderMemory[];
+  isSample: boolean;
+  onShare: (picture: PictureRequest) => void;
+}
+
+const times = (count: number) => (count === 2 ? 'twice' : `${count} times`);
+
+/** A year of meals in a few lines, counted only from the orders on hand. */
+export const YearView: React.FC<YearViewProps> = ({ memories, isSample, onShare }) => {
+  const years = [...new Set(memories.map(memory => memory.date.slice(0, 4)))].sort().reverse();
+  const [chosen, setChosen] = useState(years[0]);
+  const year = years.includes(chosen) ? chosen : years[0];
+  const meals = memories.filter(memory => memory.date.startsWith(year));
+
+  if (!meals.length) {
+    return (
+      <div className="page">
+        <h1>Your year in meals</h1>
+        <p className="page-lead">There are no meals to count yet.</p>
+      </div>
+    );
+  }
+
+  const { totalSpent, topStore, topItem, biggestOrder } = TimelineGenerator.generateFoodWrapped(meals);
+  const lateNights = meals.filter(isLateNight).length;
+  const occasions = new Set(meals.flatMap(memory => memory.festivalOrEvent ?? [])).size;
+  const star = (topItem.count > 1 && meals.find(memory => memory.items.some(item => item.name === topItem.name))) || biggestOrder;
+  const biggest = headingFor(biggestOrder).title;
+
+  const facts = [
+    [`${meals.length}`, meals.length === 1 ? 'meal' : 'meals'],
+    ...(occasions ? [[`${occasions}`, occasions === 1 ? 'occasion' : 'occasions']] : []),
+    ...(lateNights ? [[`${lateNights}`, lateNights === 1 ? 'late night' : 'late nights']] : []),
+    ...(totalSpent ? [[`₹${totalSpent.toLocaleString('en-IN')}`, 'in all']] : []),
+  ];
+  const sentences = [
+    ...(topItem.count > 1 ? [`You had ${topItem.name} ${times(topItem.count)}.`] : []),
+    ...(topStore.count > 1 ? [`You went back to ${topStore.name} ${times(topStore.count)}.`] : []),
+    ...(biggestOrder.totalAmount ? [`Your biggest order was ${biggest}, ₹${biggestOrder.totalAmount.toLocaleString('en-IN')}.`] : []),
+  ];
+
+  return (
+    <div className="page detail">
+      <div className="detail-picture">
+        <img src={star.photo ?? dishPicture(dishFor(star))} alt="" className={star.photo ? 'is-photo' : ''} />
+      </div>
+      <div className="space-y-8">
+        <h1>Your {year} in meals</h1>
+        {years.length > 1 && (
+          <div role="group" aria-label="Year" className="choices">
+            {years.map(each => <button key={each} onClick={() => setChosen(each)} aria-pressed={each === year}>{each}</button>)}
+          </div>
+        )}
+        <dl className="numbers">
+          {facts.map(([number, label]) => <div key={label}><dt>{label}</dt><dd>{number}</dd></div>)}
+        </dl>
+        <div className="page-lead space-y-1">{sentences.map(sentence => <p key={sentence}>{sentence}</p>)}</div>
+        <button
+          onClick={() => onShare({
+            dish: dishFor(star),
+            photo: star.photo,
+            title: `My ${year} in meals`,
+            // What was spent stays off the picture.
+            lines: [facts.filter(([, label]) => label !== 'in all').map(fact => fact.join(' ')).join(', '), ...(topItem.count > 1 ? [`${topItem.name}, ${times(topItem.count)}`] : [])],
+          })}
+          className="line-action is-inline"
+        >
+          Share it as a picture
+        </button>
+        <p className="text-[var(--text-secondary)]">
+          {isSample ? 'Counted from sample orders.' : `Counted from the ${meals.length} on this page. Swiggy shares only your latest orders, so save the ones you want to keep counting.`}
+        </p>
+      </div>
+    </div>
+  );
+};

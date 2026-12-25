@@ -1,5 +1,6 @@
 import type { OrderMemory } from '../types/memory';
 import { orderDay } from '../ai/semanticSearch';
+import { download } from './download';
 
 export interface Upcoming {
   memory: OrderMemory;
@@ -71,12 +72,7 @@ export function toCalendarEvent(memory: OrderMemory, origin: string, now = new D
 export function downloadReminder(memory: OrderMemory): void {
   const event = toCalendarEvent(memory, window.location.origin);
   if (!event) return;
-  const url = URL.createObjectURL(new Blob([event], { type: 'text/calendar' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = 'remnant-reminder.ics';
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  download(new Blob([event], { type: 'text/calendar' }), 'remnant-reminder.ics');
 }
 
 const PENDING_KEY = 'remnant_relive_link';

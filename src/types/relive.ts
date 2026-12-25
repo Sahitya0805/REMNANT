@@ -73,7 +73,7 @@ export interface Basket {
 }
 
 export interface ToolCallRecord {
-  server: ReliveServer;
+  server: ReliveServer | 'dineout';
   tool: string;
   ms: number;
 }

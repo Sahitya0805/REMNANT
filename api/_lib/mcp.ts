@@ -54,7 +54,7 @@ export function readResult(name: string, result: ToolResult): Record<string, any
 
 /** Runs tool calls on one Swiggy server. Pass `calls` to record which tools were used and how long they took. */
 export async function withServer<T>(
-  server: 'food' | 'im',
+  server: ToolCallRecord['server'],
   token: string,
   run: (call: ToolCall) => Promise<T>,
   calls?: ToolCallRecord[],
