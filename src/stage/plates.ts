@@ -3,15 +3,13 @@ import { loadImage, photosOf } from '../utils/photo';
 import { dishFor } from './dishFor';
 import { dishPicture } from './dishes';
 
-const SIZE = 360;
-
 /** A round plate with what someone had on it: the photo if there is one, or else the dish it looks most like. */
-export async function drawPlate(memory: OrderMemory): Promise<HTMLCanvasElement> {
+export async function drawPlate(memory: OrderMemory, size = 360): Promise<HTMLCanvasElement> {
   const plate = document.createElement('canvas');
-  plate.width = SIZE;
-  plate.height = SIZE;
+  plate.width = size;
+  plate.height = size;
   const pen = plate.getContext('2d')!;
-  const middle = SIZE / 2;
+  const middle = size / 2;
   const circle = (radius: number) => {
     pen.beginPath();
     pen.arc(middle, middle, radius, 0, Math.PI * 2);
@@ -27,7 +25,7 @@ export async function drawPlate(memory: OrderMemory): Promise<HTMLCanvasElement>
   circle(picture ? middle * 0.91 : middle - 2);
   pen.clip();
   // A photo fills the plate, and a cut-out dish sits inside it.
-  const scale = picture ? (SIZE * 0.91) / Math.min(w, h) : (SIZE * 1.1) / Math.hypot(w, h);
+  const scale = picture ? (size * 0.91) / Math.min(w, h) : (size * 1.1) / Math.hypot(w, h);
   pen.drawImage(image, middle - (w * scale) / 2, middle - (h * scale) / 2, w * scale, h * scale);
   pen.restore();
   circle(middle - 2.5);

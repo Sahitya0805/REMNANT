@@ -10,8 +10,7 @@ interface MenuProps {
   onMemories: () => void;
   onYear: () => void;
   onPick: () => void;
-  onPile: () => void;
-  onCatch: () => void;
+  onPlay: () => void;
   onAdd: () => void;
   onAbout: () => void;
   onRefresh: () => void;
@@ -20,7 +19,7 @@ interface MenuProps {
 }
 
 /** Everything that isn't the current memory, kept off the home screen. */
-export const Menu: React.FC<MenuProps> = ({ isLive, isRefreshing, refreshFailed, onAsk, onMemories, onYear, onPick, onPile, onCatch, onAdd, onAbout, onRefresh, onLogout, onClose }) => {
+export const Menu: React.FC<MenuProps> = ({ isLive, isRefreshing, refreshFailed, onAsk, onMemories, onYear, onPick, onPlay, onAdd, onAbout, onRefresh, onLogout, onClose }) => {
   const [hasSound, setHasSound] = useState(Sound.isOn);
 
   useEffect(() => {
@@ -41,8 +40,7 @@ export const Menu: React.FC<MenuProps> = ({ isLive, isRefreshing, refreshFailed,
           <button onClick={onMemories}>All memories</button>
           <button onClick={onYear}>Your year</button>
           <button onClick={onPick}>Pick for me</button>
-          <button onClick={onPile}>Drop them all</button>
-          <button onClick={onCatch}>Catch your meals</button>
+          <button onClick={onPlay}>Play</button>
           <button onClick={onAdd}>Add an order</button>
           <button onClick={onAbout}>About</button>
           {isLive

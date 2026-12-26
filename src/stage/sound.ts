@@ -11,7 +11,7 @@ const audio = () => {
   return context;
 };
 
-function note(ctx: AudioContext, { from, to = from, at = 0, length, volume, type = 'sine' }: { from: number; to?: number; at?: number; length: number; volume: number; type?: OscillatorType }, out: AudioNode = ctx.destination) {
+export function note(ctx: AudioContext, { from, to = from, at = 0, length, volume, type = 'sine' }: { from: number; to?: number; at?: number; length: number; volume: number; type?: OscillatorType }, out: AudioNode = ctx.destination) {
   const start = ctx.currentTime + at;
   const wave = ctx.createOscillator();
   const level = ctx.createGain();

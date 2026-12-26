@@ -24,8 +24,13 @@ import { TableView } from './components/TableView';
 import { YearView } from './components/YearView';
 import { clearPhotoCache, useOrderPhotos } from './ai/photos';
 import { pickForNow } from './ai/pick';
-import { CatchView } from './components/CatchView';
-import { PileView } from './components/PileView';
+import { BattleView } from './components/play/BattleView';
+import { CatchView } from './components/play/CatchView';
+import { FlyView } from './components/play/FlyView';
+import { PartyView } from './components/play/PartyView';
+import { PileView } from './components/play/PileView';
+import { PlayView, type Game } from './components/play/PlayView';
+import { QuizView } from './components/play/QuizView';
 import { ReelView, type Reel } from './components/ReelView';
 import { downloadBackup, readBackup } from './utils/backup';
 import { photosOf } from './utils/photo';
@@ -67,7 +72,7 @@ export function App() {
   const [remix, setRemix] = useState<Remix>({});
   const [isSent, setIsSent] = useState(false);
   const [tableMemory, setTableMemory] = useState<OrderMemory | null>(null);
-  const [game, setGame] = useState<'pile' | 'catch' | null>(null);
+  const [game, setGame] = useState<Game | 'list' | null>(null);
   const [reel, setReel] = useState<Reel | null>(null);
   const [moment, setMoment] = useState<{ name: 'spin' | 'blow'; id: number }>();
   const [picture, setPicture] = useState<PictureRequest | null>(null);
@@ -224,7 +229,8 @@ export function App() {
     return isNew.length;
   };
 
-  const closeGame = useCallback(() => setGame(null), []);
+  // Leaving a game goes back to the list of them.
+  const closeGame = useCallback(() => setGame(now => (now === 'list' ? null : 'list')), []);
   const closeReel = useCallback(() => setReel(null), []);
   const closePicture = useCallback(() => setPicture(null), []);
   const closeMenu = useCallback(() => setIsMenuOpen(false), []);
@@ -251,6 +257,11 @@ export function App() {
   const showAtHome = (memory: OrderMemory) => {
     setShownId(memory.id);
     goTo('home');
+  };
+
+  const openFromGame = (memory: OrderMemory) => {
+    setGame(null);
+    showAtHome(memory);
   };
 
   const openTable = (memory: OrderMemory) => {
@@ -422,8 +433,7 @@ export function App() {
           onMemories={() => goTo('memories')}
           onYear={() => goTo('year')}
           onPick={pick}
-          onPile={() => { setIsMenuOpen(false); setGame('pile'); }}
-          onCatch={() => { setIsMenuOpen(false); setGame('catch'); }}
+          onPlay={() => { setIsMenuOpen(false); setGame('list'); }}
           onAdd={() => { setIsMenuOpen(false); setIsAdding(true); }}
           onAbout={() => goTo('about')}
           onRefresh={() => void handleRefresh()}
@@ -458,7 +468,12 @@ export function App() {
         />
       )}
 
-      {game === 'pile' && <PileView memories={memories} onOpen={memory => { closeGame(); showAtHome(memory); }} onClose={closeGame} />}
+      {game === 'list' && <PlayView count={memories.length} onPlay={setGame} onClose={closeGame} />}
+      {game === 'battle' && <BattleView memories={memories} onOrder={memory => { setGame(null); openRelive(memory); }} onClose={closeGame} />}
+      {game === 'fly' && <FlyView memories={memories} onOpen={openFromGame} onClose={closeGame} />}
+      {game === 'quiz' && <QuizView memories={memories} onClose={closeGame} />}
+      {game === 'party' && <PartyView memories={memories} onClose={closeGame} />}
+      {game === 'pile' && <PileView memories={memories} onOpen={openFromGame} onClose={closeGame} />}
       {game === 'catch' && <CatchView memories={memories} onClose={closeGame} />}
       {reel && <ReelView reel={reel} onClose={closeReel} />}
       {picture && <PictureSheet picture={picture} onClose={closePicture} />}

@@ -44,6 +44,10 @@ export interface DishStage {
   blow(): void;
   /** The next item shown is picked by a wheel of dishes instead of sliding in. */
   spin(): void;
+  /** Holds the dish in pieces: 1 is fully apart, and null lets it come together. */
+  setApart(apart: number | null): void;
+  /** Bounces everything once, and throws that many ingredients in the air. */
+  beat(strength: number, ingredients: number): void;
   /** Whether the dish being shown has loaded. */
   isReady(): boolean;
   dispose(): void;
@@ -147,7 +151,7 @@ export function createDishStage(canvas: HTMLCanvasElement, { isStill, onGo, onDr
   let wheel: ReturnType<typeof createWheel> | null = null;
   let willSpin = false;
   // Holding a dish breaks it, and letting go puts it back together.
-  const crack = { apart: 0, speed: 0, isHeld: false };
+  const crack = { apart: 0, speed: 0, isHeld: false, wanted: null as number | null };
   let style = 0;
   let isFirstLook = true;
   const pointer = [0, 0];
@@ -431,10 +435,11 @@ export function createDishStage(canvas: HTMLCanvasElement, { isStill, onGo, onDr
       touch(finger.x, finger.y, 1.2);
       Sound.smash();
     }
-    crack.speed += ((crack.isHeld ? 0.6 : 0) - crack.apart) * (crack.isHeld ? 60 : 95) * seconds;
-    crack.speed *= Math.exp(-(crack.isHeld ? 7 : 11) * seconds);
+    const isKept = crack.isHeld || crack.wanted !== null;
+    crack.speed += ((crack.wanted ?? (crack.isHeld ? 0.6 : 0)) - crack.apart) * (isKept ? 60 : 95) * seconds;
+    crack.speed *= Math.exp(-(isKept ? 7 : 11) * seconds);
     crack.apart = Math.max(0, crack.apart + crack.speed * seconds);
-    if (!crack.isHeld && wasApart > 0.03 && crack.apart <= 0.03) {
+    if (!isKept && wasApart > 0.03 && crack.apart <= 0.03) {
       touch(width / 2, height * 0.42, 0.9);
       Sound.pop();
     }
@@ -758,6 +763,14 @@ export function createDishStage(canvas: HTMLCanvasElement, { isStill, onGo, onDr
     },
     spin() {
       willSpin = !isStill;
+    },
+    setApart(apart) {
+      crack.wanted = isStill ? null : apart;
+    },
+    beat(strength, count) {
+      if (isStill) return;
+      touch(width / 2, height * 0.42, strength);
+      if (count) celebrate(count, 1.1);
     },
     isReady() {
       const item = items[goal];

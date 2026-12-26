@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { createPile, type Ball } from '../stage/pile';
-import { drawPlate, everyFrame, fitCanvas } from '../stage/plates';
-import { Sound } from '../stage/sound';
-import type { OrderMemory } from '../types/memory';
-import { headingFor } from '../utils/heading';
+import { createPile, type Ball } from '../../stage/pile';
+import { drawPlate, everyFrame, fitCanvas } from '../../stage/plates';
+import { Sound } from '../../stage/sound';
+import type { OrderMemory } from '../../types/memory';
+import { headingFor } from '../../utils/heading';
+import { PlayScreen } from './PlayScreen';
 
 const MOST_PLATES = 36;
 
@@ -15,12 +16,6 @@ export const PileView: React.FC<{ memories: OrderMemory[]; onOpen: (memory: Orde
   const [meals] = useState(() => memories.slice(0, MOST_PLATES));
   const open = useRef(onOpen);
   useEffect(() => { open.current = onOpen; });
-
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
 
   useEffect(() => {
     const screen = canvas.current!;
@@ -147,7 +142,7 @@ export const PileView: React.FC<{ memories: OrderMemory[]; onOpen: (memory: Orde
   }, [meals]);
 
   return (
-    <div role="dialog" aria-modal="true" aria-label="Everything you've had" className="cover play">
+    <PlayScreen label="Everything you've had" onClose={onClose}>
       <div className="play-words" aria-live="polite">
         <h1>{name ?? "Everything you've had"}</h1>
         <p>{name ? 'Tap to open it' : 'Throw them, tap one to open it, or tap a gap to blow them apart.'}</p>
@@ -156,10 +151,6 @@ export const PileView: React.FC<{ memories: OrderMemory[]; onOpen: (memory: Orde
       <ul className="sr-only">
         {meals.map(memory => <li key={memory.id}><button onClick={() => onOpen(memory)}>{headingFor(memory).title}</button></li>)}
       </ul>
-      <div className="bar">
-        <span className="font-semibold">Remnant</span>
-        <span className="bar-end"><button onClick={onClose} autoFocus>Close</button></span>
-      </div>
-    </div>
+    </PlayScreen>
   );
 };

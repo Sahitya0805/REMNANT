@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { drawPlate, everyFrame, fitCanvas } from '../stage/plates';
-import { Sound } from '../stage/sound';
-import type { OrderMemory } from '../types/memory';
+import { drawPlate, everyFrame, fitCanvas } from '../../stage/plates';
+import { Sound } from '../../stage/sound';
+import type { OrderMemory } from '../../types/memory';
+import { PlayScreen } from './PlayScreen';
 
 const BEST_KEY = 'remnant_best_stack';
 const LIVES = 3;
@@ -23,12 +24,6 @@ export const CatchView: React.FC<{ memories: OrderMemory[]; onClose: () => void 
   const [lives, setLives] = useState(LIVES);
   const [best, setBest] = useState(readBest);
   const isOver = lives <= 0;
-
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
 
   useEffect(() => {
     const screen = canvas.current!;
@@ -210,7 +205,7 @@ export const CatchView: React.FC<{ memories: OrderMemory[]; onClose: () => void 
   };
 
   return (
-    <div role="dialog" aria-modal="true" aria-label="Catch your meals" className="cover play">
+    <PlayScreen label="Catch your meals" onClose={onClose}>
       <div className="play-words">
         <h1 key={score} className={score ? 'play-score' : ''}>{score || 'Catch your meals'}</h1>
         {isOver ? (
@@ -223,10 +218,6 @@ export const CatchView: React.FC<{ memories: OrderMemory[]; onClose: () => void 
         )}
       </div>
       <canvas ref={canvas} aria-hidden="true" />
-      <div className="bar">
-        <span className="font-semibold">Remnant</span>
-        <span className="bar-end"><button onClick={onClose}>Close</button></span>
-      </div>
-    </div>
+    </PlayScreen>
   );
 };
