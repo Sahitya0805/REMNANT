@@ -6,6 +6,7 @@ import { photosOf } from '../utils/photo';
 import { DishPhoto } from './DishPhoto';
 import { longDate } from '../utils/dates';
 import { headingFor } from '../utils/heading';
+import { rupees } from '../utils/money';
 import { downloadReminder } from '../utils/occasions';
 import { MemoryNoteForm } from './MemoryNoteForm';
 import type { PictureRequest } from './PictureSheet';
@@ -78,9 +79,9 @@ export const MemoryDetail: React.FC<MemoryDetailProps> = ({ memory, isKept, isSa
             <>
               <dl className="bill">
                 {memory.items.map((item, index) => (
-                  <div key={index}><dt>{item.quantity} × {item.name}</dt><dd>{item.price > 0 && `₹${item.price}`}</dd></div>
+                  <div key={index}><dt>{item.quantity} × {item.name}</dt><dd>{item.price > 0 && rupees(item.price)}</dd></div>
                 ))}
-                {memory.totalAmount > 0 && <div className="bill-total"><dt>Total</dt><dd>₹{memory.totalAmount}</dd></div>}
+                {memory.totalAmount > 0 && <div className="bill-total"><dt>Total</dt><dd>{rupees(memory.totalAmount)}</dd></div>}
                 {details.map(([label, value]) => <div key={label} className="text-[var(--text-secondary)]"><dt>{label}</dt><dd>{value}</dd></div>)}
               </dl>
 

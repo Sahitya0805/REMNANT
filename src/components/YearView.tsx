@@ -5,7 +5,8 @@ import { dishFor } from '../stage/dishFor';
 import type { OrderMemory } from '../types/memory';
 import { photosOf } from '../utils/photo';
 import { DishPhoto } from './DishPhoto';
-import { headingFor } from '../utils/heading';
+import { headingFor, titleFor } from '../utils/heading';
+import { rupees } from '../utils/money';
 import type { PictureRequest } from './PictureSheet';
 import type { Reel } from './ReelView';
 
@@ -38,18 +39,19 @@ export const YearView: React.FC<YearViewProps> = ({ memories, isSample, onShare,
   const lateNights = meals.filter(isLateNight).length;
   const occasions = new Set(meals.flatMap(memory => memory.festivalOrEvent ?? [])).size;
   const star = (topItem.count > 1 && meals.find(memory => memory.items.some(item => item.name === topItem.name))) || biggestOrder;
-  const biggest = headingFor(biggestOrder).title;
+  const biggest = biggestOrder.festivalOrEvent ?? (titleFor(biggestOrder.items, true) || biggestOrder.title);
+  const paid = meals.filter(memory => memory.totalAmount > 0);
 
   const facts = [
     [`${meals.length}`, meals.length === 1 ? 'meal' : 'meals'],
     ...(occasions ? [[`${occasions}`, occasions === 1 ? 'occasion' : 'occasions']] : []),
     ...(lateNights ? [[`${lateNights}`, lateNights === 1 ? 'late night' : 'late nights']] : []),
-    ...(totalSpent ? [[`₹${totalSpent.toLocaleString('en-IN')}`, 'in all']] : []),
+    ...(totalSpent ? [[rupees(totalSpent), 'in all']] : []),
   ];
   const sentences = [
     ...(topItem.count > 1 ? [`You had ${topItem.name} ${times(topItem.count)}.`] : []),
     ...(topStore.count > 1 ? [`You went back to ${topStore.name} ${times(topStore.count)}.`] : []),
-    ...(biggestOrder.totalAmount ? [`Your biggest order was ${biggest}, ₹${biggestOrder.totalAmount.toLocaleString('en-IN')}.`] : []),
+    ...(biggestOrder.totalAmount ? [`Your biggest order was ${biggest}, ${rupees(biggestOrder.totalAmount)}.`] : []),
   ];
 
   // What was spent stays off anything that is shared.
@@ -75,6 +77,15 @@ export const YearView: React.FC<YearViewProps> = ({ memories, isSample, onShare,
           {facts.map(([number, label]) => <div key={label}><dt>{label}</dt><dd>{number}</dd></div>)}
         </dl>
         <div className="page-lead space-y-1">{sentences.map(sentence => <p key={sentence}>{sentence}</p>)}</div>
+        {paid.length > 1 && (
+          <details key={year}>
+            <summary className="link">See how {rupees(totalSpent)} adds up</summary>
+            <dl className="bill mt-5">
+              {paid.map(memory => <div key={memory.id}><dt>{headingFor(memory).title}</dt><dd>{rupees(memory.totalAmount)}</dd></div>)}
+              <div className="bill-total"><dt>Total</dt><dd>{rupees(totalSpent)}</dd></div>
+            </dl>
+          </details>
+        )}
         <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
           <button onClick={() => onPlay({ title, lines, memories: meals })} className="line-action is-inline">Play my year</button>
           <button onClick={() => onShare({ dish: dishFor(star), ...photosOf(star), title, lines })} className="link">Share as a picture</button>

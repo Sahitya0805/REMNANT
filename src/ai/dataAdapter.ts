@@ -13,7 +13,7 @@ export interface LiveOrder {
   orderedAt: string;
   total: number;
   status: string;
-  items: { name: string; quantity: number; choice?: PastChoice }[];
+  items: { name: string; quantity: number; choice?: PastChoice; isExtra?: boolean }[];
 }
 
 export type SyncResult =

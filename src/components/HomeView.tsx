@@ -7,6 +7,9 @@ import { BlowButton } from './BlowButton';
 import { headingFor } from '../utils/heading';
 import { downloadReminder, nextOccasion, repeatsOnDate, type Upcoming } from '../utils/occasions';
 
+/** Past this many letters a title is set smaller. */
+const LONG_TITLE = 56;
+
 interface HomeViewProps {
   memories: OrderMemory[];
   current: OrderMemory;
@@ -64,7 +67,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ memories, current, keptIds, 
             )}
           </p>
         )}
-        <h1 key={current.id} aria-label={title}>
+        <h1 key={current.id} aria-label={title} className={title.length > LONG_TITLE ? 'is-long' : undefined}>
           {title.split(' ').map((word, w, words) => (
             <React.Fragment key={w}>
               <span aria-hidden="true" className="word">

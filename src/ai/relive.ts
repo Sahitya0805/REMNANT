@@ -36,7 +36,7 @@ const toMeal = (memory: OrderMemory, { vegOnly, times = 1 }: Remix): WantedMeal 
   category: memory.category === 'Instamart' ? 'Instamart' : 'Food',
   store: memory.restaurantOrStore,
   storeId: memory.storeId,
-  items: memory.items.map(({ name, quantity, choice }) => ({ name, quantity: Math.min(quantity * times, 50), choice })),
+  items: memory.items.filter(item => !item.isExtra).map(({ name, quantity, choice }) => ({ name, quantity: Math.min(quantity * times, 50), choice })),
   vegOnly,
 });
 

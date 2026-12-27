@@ -185,6 +185,11 @@
 
 /* Letters in flight would be cut off by the three-line limit. */
 [data-moving] .home-words h1 { overflow: visible; }
+/* Two long names are both shown in full, in smaller letters. */
+.home-words h1.is-long { -webkit-line-clamp: 5; }
+@media (max-width: 760px), (max-aspect-ratio: 3/2), (max-height: 500px) {
+  .home-words h1.is-long { font-size: 20px; }
+}
 .word { display: inline-block; white-space: nowrap; }
 .word span {
   translate: calc((1 - var(--settled)) * var(--dx)) calc((1 - var(--settled)) * var(--dy));

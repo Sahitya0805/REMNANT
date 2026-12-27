@@ -2,6 +2,8 @@
 export interface PhotoOrder {
   id: string;
   storeId?: string;
+  /** What the list of orders said was paid, to be made exact. */
+  total?: number;
   items: { name: string; itemId?: string }[];
 }
 

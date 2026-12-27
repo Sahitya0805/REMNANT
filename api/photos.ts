@@ -13,6 +13,7 @@ const isList = (value: unknown): value is any[] => Array.isArray(value) && value
 
 const isOrder = (order: any): order is PhotoOrder =>
   isText(order?.id) && /^(food|im)-[\w-]+$/.test(order.id) && isMaybeText(order.storeId)
+  && (order.total === undefined || Number.isFinite(order.total))
   && isList(order.items) && order.items.every((item: any) => isText(item?.name) && isMaybeText(item.itemId));
 
 export async function POST(request: Request): Promise<Response> {

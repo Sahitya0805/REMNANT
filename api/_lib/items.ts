@@ -15,6 +15,23 @@ export function splitItems(line: string): { name: string; quantity: number }[] {
   return found.length && !rest.trim() ? found : [{ name: plainName(line), quantity: 1 }];
 }
 
+/** Things Swiggy puts in an order for free, going by their names, for when it doesn't say what each one cost. */
+const EXTRA = /\b(flyers?|leaflets?|samples?|sachets?|testers?|minis|freebies?|complimentary|free (gift|sample|item))\b/i;
+
+export const looksExtra = (name: string) => EXTRA.test(name);
+
+/** What was paid for first, then what came free. When everything looks free, nothing is treated that way. */
+export function extrasLast<T extends { isExtra?: boolean }>(items: T[]): T[] {
+  const chosen = items.filter(item => !item.isExtra);
+  return chosen.length ? [...chosen, ...items.filter(item => item.isExtra)] : items.map(item => ({ ...item, isExtra: undefined }));
+}
+
+/** Swiggy's lists can round an amount that its bill has in full. Anything a rupee or more away is a different figure. */
+export const exactTotal = (listed: number, billed: unknown) => {
+  const full = Number(String(billed ?? '').replace(/[^\d.]/g, ''));
+  return full > 0 && Math.abs(full - listed) < 1 ? Math.round(full * 100) / 100 : listed;
+};
+
 const IMAGES = 'https://media-assets.swiggy.com/swiggy/image/upload/';
 
 /** Swiggy sends either a full address or only the picture's own id. */

@@ -1,4 +1,4 @@
-import { splitItems } from '../../api/_lib/items';
+import { extrasLast, looksExtra, splitItems } from '../../api/_lib/items';
 import { titleFor } from './heading';
 import type { OrderMemory } from '../types/memory';
 
@@ -39,9 +39,15 @@ function withSplitItems(memory: OrderMemory): OrderMemory {
   return { ...memory, title: titleFor(items), items: items.length === 1 ? [{ ...only, ...items[0] }] : items };
 }
 
+/** Orders saved before free extras were told apart. */
+function withExtrasLast(memory: OrderMemory): OrderMemory {
+  if (!memory.id.startsWith('im-') || memory.items.some(item => item.isExtra)) return memory;
+  return { ...memory, items: extrasLast(memory.items.map(item => (looksExtra(item.name) ? { ...item, isExtra: true } : item))) };
+}
+
 /** Orders the user chose to keep, with their notes and photo. Stored only in this browser. */
 export const SavedOrders = {
-  all: async () => (await run<OrderMemory[]>('readonly', store => store.getAll())).map(withSplitItems),
+  all: async () => (await run<OrderMemory[]>('readonly', store => store.getAll())).map(withSplitItems).map(withExtrasLast),
   save: (memory: OrderMemory) => run('readwrite', store => store.put(memory)),
   remove: (id: string) => run('readwrite', store => store.delete(id)),
   clear: () => run('readwrite', store => store.clear()),

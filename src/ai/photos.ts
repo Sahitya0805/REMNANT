@@ -3,10 +3,10 @@ import type { OrderMemory } from '../types/memory';
 import { PHOTO_ITEMS, PHOTO_ORDERS, type PhotoOrder } from '../types/photo';
 import { loadImage } from '../utils/photo';
 
-/** One entry for each of the first few items: Swiggy's photo of it, or null if there isn't one. */
-export type OrderPhotos = Record<string, (string | null)[]>;
+/** One photo for each of the first few items, or null if Swiggy has none, and the exact total when the bill has it. */
+export type OrderPhotos = Record<string, { urls: (string | null)[]; total?: number }>;
 
-const CACHE_KEY = 'remnant_photos';
+const CACHE_KEY = 'remnant_order_photos';
 
 /** Remembered until the tab closes, so a reload doesn't ask Swiggy again. */
 const readCache = (): OrderPhotos => {
@@ -23,7 +23,9 @@ const isMissing = (memory: OrderMemory) => isFromSwiggy(memory) && !memory.items
 const toRequest = (memory: OrderMemory): PhotoOrder => ({
   id: memory.id,
   storeId: memory.storeId,
-  items: memory.items.slice(0, PHOTO_ITEMS).map(({ name, choice }) => ({ name: name.slice(0, 200), itemId: choice?.itemId })),
+  total: memory.totalAmount,
+  // Extras are listed last, so leaving them out keeps the photos lined up with the items.
+  items: memory.items.filter(item => !item.isExtra).slice(0, PHOTO_ITEMS).map(({ name, choice }) => ({ name: name.slice(0, 200), itemId: choice?.itemId })),
 });
 
 /** A photo that doesn't open is the same as no photo. */
@@ -39,8 +41,8 @@ async function askFor(memories: OrderMemory[]): Promise<OrderPhotos> {
     body: JSON.stringify({ orders: memories.map(toRequest) }),
   });
   if (!response.ok) throw new Error(`Photos failed (${response.status})`);
-  const { photos } = await response.json() as { photos: OrderPhotos };
-  return Object.fromEntries(await Promise.all(Object.entries(photos).map(async ([id, urls]) => [id, await Promise.all(urls.map(checked))] as const)));
+  const { photos, totals } = await response.json() as { photos: Record<string, (string | null)[]>; totals: Record<string, number> };
+  return Object.fromEntries(await Promise.all(Object.entries(photos).map(async ([id, urls]) => [id, { urls: await Promise.all(urls.map(checked)), total: totals[id] }] as const)));
 }
 
 /** Finds Swiggy's photos for the orders on screen: the one being looked at first, then the others a few at a time. */

@@ -82,6 +82,7 @@ export const ReliveView: React.FC<ReliveViewProps> = ({ memory, firstRemix, isSa
   };
 
   const quantities = plan ? startingQuantities(plan.baskets, remix.maxPrice) : [];
+  const extras = memory.items.filter(item => item.isExtra).map(item => item.name);
   const nothingFits = quantities.length > 0 && quantities.flat().every(quantity => quantity === 0);
   const isBusy = busyBasket !== null;
 
@@ -140,7 +141,7 @@ export const ReliveView: React.FC<ReliveViewProps> = ({ memory, firstRemix, isSa
 
         {address && !plan && !failure && (
           <p role="status" className="py-10 text-center animate-pulse">
-            Looking for {memory.items.map(item => item.name).join(', ')} near {address.label}…
+            Looking for {memory.items.filter(item => !item.isExtra).map(item => item.name).join(', ')} near {address.label}…
           </p>
         )}
 
@@ -152,6 +153,7 @@ export const ReliveView: React.FC<ReliveViewProps> = ({ memory, firstRemix, isSa
               </h3>
               {plan.original.state !== 'open' && <p>{originalNews(plan.original)}</p>}
               {plan.missing.length > 0 && <p>Not found: {plan.missing.join(', ')}.</p>}
+              {extras.length > 0 && <p className="text-base text-[var(--text-secondary)]">Left out, because it came free last time: {extras.join(', ')}.</p>}
               {nothingFits && <p>Nothing here fits under ₹{remix.maxPrice}. You can still add items with the plus button.</p>}
               {plan.baskets.length > 1 && <p className="text-[var(--text-secondary)]">It takes {plan.baskets.length} orders, and you confirm each one.</p>}
               {addresses && addresses.length > 1 && !isBusy && (

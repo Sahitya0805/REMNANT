@@ -1,5 +1,5 @@
 import type { PhotoOrder } from '../../src/types/photo.js';
-import { photoUrl, plainName } from './items.js';
+import { exactTotal, photoUrl, plainName } from './items.js';
 import { likeness, sameName } from './match.js';
 import { isAuthError, SwiggyAuthError, withServer, type ToolCall } from './mcp.js';
 
@@ -27,9 +27,13 @@ async function rowsFrom(call: ToolCall, tool: string, args: Data, pick: (result:
 
 const swiggyId = (order: PhotoOrder) => order.id.replace(/^(food|im)-/, '');
 
-async function foodPhotos(call: ToolCall, order: PhotoOrder, addresses: () => Promise<Data[]>, isLate: () => boolean): Promise<(string | null)[]> {
-  // The order itself remembers the photo each dish had.
-  const ordered = await rowsFrom(call, 'get_food_order_details', { orderId: swiggyId(order) }, result => (result.order ?? result).order_items);
+async function foodPhotos(call: ToolCall, order: PhotoOrder, addresses: () => Promise<Data[]>, isLate: () => boolean, onTotal: (total: number) => void): Promise<(string | null)[]> {
+  // The order itself remembers the photo each dish had, and its bill in full.
+  const ordered = await rowsFrom(call, 'get_food_order_details', { orderId: swiggyId(order) }, result => {
+    const details = result.order ?? result;
+    if (order.total !== undefined) onTotal(exactTotal(order.total, details.order_total));
+    return details.order_items;
+  });
   const photos = order.items.map(item => photoUrl(ordered.find(row => isSameDish(item.name, String(row.name)))?.image_id));
 
   for (const [i, item] of order.items.entries()) {
@@ -59,10 +63,11 @@ async function instamartPhotos(call: ToolCall, order: PhotoOrder, addresses: () 
 }
 
 /** Swiggy's own photos of what was in each order, in the same order as the items. Read-only. */
-export async function findPhotos(token: string, orders: PhotoOrder[]): Promise<{ photos: Record<string, (string | null)[]> }> {
+export async function findPhotos(token: string, orders: PhotoOrder[]): Promise<{ photos: Record<string, (string | null)[]>; totals: Record<string, number> }> {
   const started = Date.now();
   const isLate = () => Date.now() - started > BUDGET_MS;
   const photos: Record<string, (string | null)[]> = {};
+  const totals: Record<string, number> = {};
   for (const [server, prefix, find] of [['food', 'food-', foodPhotos], ['im', 'im-', instamartPhotos]] as const) {
     const mine = orders.filter(order => order.id.startsWith(prefix));
     if (!mine.length) continue;
@@ -72,7 +77,7 @@ export async function findPhotos(token: string, orders: PhotoOrder[]): Promise<{
         const addresses = () => (saved ??= rowsFrom(call, 'get_addresses', {}, result => result.addresses));
         for (const order of mine) {
           if (isLate()) return;
-          photos[order.id] = await find(call, order, addresses, isLate);
+          photos[order.id] = await find(call, order, addresses, isLate, total => { totals[order.id] = total; });
         }
       });
     } catch (error) {
@@ -80,5 +85,5 @@ export async function findPhotos(token: string, orders: PhotoOrder[]): Promise<{
       console.error(`${server} photos failed:`, (error as Error).message);
     }
   }
-  return { photos };
+  return { photos, totals };
 }

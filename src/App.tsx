@@ -94,9 +94,10 @@ export function App() {
   const { photos, isWaiting } = useOrderPhotos(orders, shownId ?? nextOccasion(orders)?.memory.id ?? orders[0]?.id, session === 'live');
   const memories = useMemo(() => orders.map(memory => {
     const found = photos[memory.id];
-    return found?.some(Boolean) && !memory.items.some(item => item.image)
-      ? { ...memory, items: memory.items.map((item, i) => (found[i] ? { ...item, image: found[i]! } : item)) }
-      : memory;
+    if (!found) return memory;
+    const { urls, total = memory.totalAmount } = found;
+    const items = memory.items.some(item => item.image) ? memory.items : memory.items.map((item, i) => (urls[i] ? { ...item, image: urls[i]! } : item));
+    return { ...memory, items, totalAmount: total };
   }), [orders, photos]);
 
   const keptIds = useMemo(

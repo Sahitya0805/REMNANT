@@ -9,6 +9,8 @@ export interface OrderItem {
   categoryTag?: string;
   /** The exact size and extras, when Swiggy returned them. */
   choice?: PastChoice;
+  /** Came free with the order, such as a flyer or a sample. */
+  isExtra?: boolean;
   /** The address of Swiggy's own photo of it. */
   image?: string;
 }

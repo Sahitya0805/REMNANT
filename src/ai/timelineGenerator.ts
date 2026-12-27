@@ -60,7 +60,7 @@ export class TimelineGenerator {
       totalMemories: memories.length,
       totalSpent: memories.reduce((sum, m) => sum + m.totalAmount, 0),
       topStore: mostCommon(memories.map(m => m.restaurantOrStore)),
-      topItem: mostCommon(memories.flatMap(m => [...new Set(m.items.map(item => item.name))])),
+      topItem: mostCommon(memories.flatMap(m => [...new Set(m.items.filter(item => !item.isExtra).map(item => item.name))])),
       biggestOrder: memories.reduce((max, m) => (m.totalAmount > max.totalAmount ? m : max)),
     };
   }
