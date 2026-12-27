@@ -100,8 +100,8 @@ export function App() {
   const memories = useMemo(() => orders.map(memory => {
     const found = photos[memory.id];
     if (!found) return memory;
-    const { urls, total = memory.totalAmount } = found;
-    const items = memory.items.some(item => item.image) ? memory.items : memory.items.map((item, i) => (urls[i] ? { ...item, image: urls[i]! } : item));
+    const { byName, total = memory.totalAmount } = found;
+    const items = memory.items.some(item => item.image) ? memory.items : memory.items.map(item => (byName[item.name.slice(0, 200)] ? { ...item, image: byName[item.name.slice(0, 200)] } : item));
     return { ...memory, items, totalAmount: total };
   }), [orders, photos]);
 

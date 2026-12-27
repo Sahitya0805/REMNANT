@@ -3,10 +3,10 @@ import type { OrderMemory } from '../types/memory';
 import { PHOTO_ITEMS, PHOTO_ORDERS, type PhotoOrder } from '../types/photo';
 import { loadImage } from '../utils/photo';
 
-/** One photo for each of the first few items, or null if Swiggy has none, and the exact total when the bill has it. */
-export type OrderPhotos = Record<string, { urls: (string | null)[]; total?: number }>;
+/** The photos Swiggy has of what was in each order, by item name, and the exact total when the bill has it. */
+export type OrderPhotos = Record<string, { byName: Record<string, string>; total?: number }>;
 
-const CACHE_KEY = 'remnant_order_photos';
+const CACHE_KEY = 'remnant_photos_by_name';
 
 /** Remembered until the tab closes, so a reload doesn't ask Swiggy again. */
 const readCache = (): OrderPhotos => {
@@ -24,7 +24,6 @@ const toRequest = (memory: OrderMemory): PhotoOrder => ({
   id: memory.id,
   storeId: memory.storeId,
   total: memory.totalAmount,
-  // Extras are listed last, so leaving them out keeps the photos lined up with the items.
   items: memory.items.filter(item => !item.isExtra).slice(0, PHOTO_ITEMS).map(({ name, choice }) => ({ name: name.slice(0, 200), itemId: choice?.itemId })),
 });
 
@@ -42,7 +41,12 @@ async function askFor(memories: OrderMemory[]): Promise<OrderPhotos> {
   });
   if (!response.ok) throw new Error(`Photos failed (${response.status})`);
   const { photos, totals } = await response.json() as { photos: Record<string, (string | null)[]>; totals: Record<string, number> };
-  return Object.fromEntries(await Promise.all(Object.entries(photos).map(async ([id, urls]) => [id, { urls: await Promise.all(urls.map(checked)), total: totals[id] }] as const)));
+  return Object.fromEntries(await Promise.all(Object.entries(photos).map(async ([id, urls]) => {
+    // Swiggy doesn't always list an order's items the same way round, so each photo is kept with its name.
+    const names = toRequest(memories.find(memory => memory.id === id)!).items.map(item => item.name);
+    const opened = await Promise.all(urls.map(checked));
+    return [id, { byName: Object.fromEntries(opened.flatMap((url, i) => (url ? [[names[i], url]] : []))), total: totals[id] }] as const;
+  })));
 }
 
 /** Finds Swiggy's photos for the orders on screen: the one being looked at first, then the others a few at a time. */
