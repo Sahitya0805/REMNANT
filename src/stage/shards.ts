@@ -9,7 +9,7 @@ const VERTEX = `#version 300 es
 in vec2 q;
 in vec2 c;
 in vec3 s;
-uniform vec2 R,I,F;
+uniform vec2 R,I,F,C;
 uniform float t,K,X,tall;
 uniform int style;
 out vec2 uv;
@@ -61,7 +61,7 @@ void main() {
   shine=(pow(clamp(dot(abs(n),normalize(vec3(.35,.5,.75))),0.,1.),28.)*.55+(abs(n.z)-1.)*.35)*min(k*4.,1.);
   uv=q;
   float p=1.-w.z*.55;
-  gl_Position=vec4(w.x*2.*R.y/R.x,-w.y*2.,-w.z*.4*p,p);
+  gl_Position=vec4(w.x*2.*R.y/R.x*C.x,-w.y*2.*C.x+(1.-C.x-2.*C.y)*p,-w.z*.4*p,p);
 }`;
 
 const FRAGMENT = `#version 300 es
@@ -121,6 +121,8 @@ export interface ShardState {
   /** The size of the canvas and of the picture. */
   screen: [number, number];
   picture: [number, number];
+  /** How big the whole picture is drawn, and how far down it starts. */
+  view: [number, number];
   /** Where the finger is, in screen heights from the middle. */
   finger: [number, number];
   time: number;
@@ -136,7 +138,7 @@ export interface ShardState {
 export function createShards(gl: WebGL2RenderingContext) {
   const program = link(gl, VERTEX, FRAGMENT);
   const at = (name: string) => gl.getUniformLocation(program, name);
-  const places = Object.fromEntries(['R', 'I', 'F', 't', 'K', 'X', 'tall', 'style', 'shown'].map(name => [name, at(name)]));
+  const places = Object.fromEntries(['R', 'I', 'F', 'C', 't', 'K', 'X', 'tall', 'style', 'shown'].map(name => [name, at(name)]));
   gl.useProgram(program);
   ['P0', 'A0', 'P1', 'A1'].forEach((name, unit) => gl.uniform1i(at(name), unit));
 
@@ -164,6 +166,7 @@ export function createShards(gl: WebGL2RenderingContext) {
     gl.uniform2f(places.R, ...state.screen);
     gl.uniform2f(places.I, ...state.picture);
     gl.uniform2f(places.F, ...state.finger);
+    gl.uniform2f(places.C, ...state.view);
     gl.uniform2f(places.shown, ...state.shown);
     gl.uniform1f(places.t, state.time);
     gl.uniform1f(places.K, state.apart);

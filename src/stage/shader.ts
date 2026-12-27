@@ -30,7 +30,7 @@ uniform sampler2D Z;
 uniform vec2 J;
 uniform vec4 W;
 uniform float Y,H,D;
-uniform vec2 G;
+uniform vec2 G,C;
 vec2 sv;
 float h(vec2 p) {
   p=fract(p*vec2(123.34,456.21));
@@ -198,7 +198,8 @@ vec2 mid(float d,float oo) {
 }
 
 void main() {
-  sv=v;
+  // smaller and higher when the words need the room: C is the size, then how far down it starts
+  sv=vec2((v.x-.5)/C.x+.5,1.-(1.-v.y-C.y)/C.x);
   if(W.w>0.) {
     // a ring of water runs out from where the screen was touched
     vec2 e=(v-W.xy)*vec2(R.x/R.y,1.);

@@ -8,7 +8,7 @@ import { headingFor } from '../utils/heading';
 import { downloadReminder, nextOccasion, repeatsOnDate, type Upcoming } from '../utils/occasions';
 
 /** Past this many letters a title is set smaller. */
-const LONG_TITLE = 56;
+const LONG_TITLE = 36;
 
 interface HomeViewProps {
   memories: OrderMemory[];

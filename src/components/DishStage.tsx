@@ -12,6 +12,10 @@ interface DishStageProps {
   moment?: { name: 'spin' | 'blow'; id: number };
 }
 
+/** How tall the words over the dish are on a phone, in pixels. */
+const HOME_WORDS = 225;
+const LOGIN_WORDS = 285;
+
 /** The moving background: one dish at a time in front of its circle. Without WebGL it shows a plain picture instead. */
 export const DishStage: React.FC<DishStageProps> = ({ items, index, mode, onGo, moment }) => {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -24,6 +28,7 @@ export const DishStage: React.FC<DishStageProps> = ({ items, index, mode, onGo, 
     const { items: list, index: at, mode: now } = latest.current;
     if (!stage.current) return;
     if (list.length > 0) stage.current.show(list, at);
+    stage.current.setRoom(now === 'login' ? LOGIN_WORDS : HOME_WORDS);
     stage.current.setOrder(now === 'order' || now === 'sent', now === 'sent');
     stage.current.setSwipe(now === 'home');
     stage.current.setAsleep(now === 'covered');

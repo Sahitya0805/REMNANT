@@ -108,8 +108,8 @@ export const BattleView: React.FC<{ memories: OrderMemory[]; onOrder: (memory: O
       const enter = isStill ? 1 : 1 - Math.exp(-age * 6) * Math.cos(age * 13);
       [left, right].forEach((memory, side) => {
         const away = side === 0 ? -1 : 1;
-        const spot = isTall ? [width / 2, height * (side === 0 ? 0.265 : 0.69)] : [width * (0.5 + away * 0.235), height * 0.5];
-        const size = isTall ? Math.min(width * 0.52, height * 0.27) : Math.min(width * 0.3, height * 0.52);
+        const spot = isTall ? [width / 2, height * (side === 0 ? 0.25 : 0.68)] : [width * (0.5 + away * 0.235), height * 0.5];
+        const size = isTall ? Math.min(width * 0.52, height * 0.24) : Math.min(width * 0.3, height * 0.52);
         const off = (1 - enter) * away * (isTall ? height : width) * 0.5;
         const [x, y] = isTall ? [spot[0], spot[1] + off] : [spot[0] + off, spot[1]];
         const picture = plates.get(memory.id);

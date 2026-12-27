@@ -10,6 +10,7 @@ import { dishFor } from './stage/dishFor';
 import type { StageItem } from './stage/dishStage';
 import { AboutView } from './components/AboutView';
 import { AddOrderSheet } from './components/AddOrderSheet';
+import { CalendarView } from './components/CalendarView';
 import { DishStage } from './components/DishStage';
 import { Header } from './components/Header';
 import { HomeView } from './components/HomeView';
@@ -19,6 +20,7 @@ import { Menu } from './components/Menu';
 import { RecallView } from './components/RecallView';
 import { PictureSheet, type PictureRequest } from './components/PictureSheet';
 import { ReliveView } from './components/ReliveView';
+import { SplitSheet } from './components/SplitSheet';
 import { SwiggyLoginGate } from './components/SwiggyLoginGate';
 import { TableView } from './components/TableView';
 import { YearView } from './components/YearView';
@@ -34,9 +36,10 @@ import { QuizView } from './components/play/QuizView';
 import { ReelView, type Reel } from './components/ReelView';
 import { downloadBackup, readBackup } from './utils/backup';
 import { photosOf } from './utils/photo';
+import { useBackButton } from './utils/backButton';
 import { onShake } from './utils/shake';
 
-type Screen = 'home' | 'recall' | 'memories' | 'year' | 'about';
+type Screen = 'home' | 'recall' | 'memories' | 'calendar' | 'year' | 'about';
 type Session = 'loading' | 'signed_out' | 'live' | 'sample';
 
 /** The dishes that take turns behind the login text. */
@@ -75,6 +78,8 @@ export function App() {
   const [game, setGame] = useState<Game | 'list' | null>(null);
   const [reel, setReel] = useState<Reel | null>(null);
   const [moment, setMoment] = useState<{ name: 'spin' | 'blow'; id: number }>();
+  const [splitting, setSplitting] = useState<OrderMemory | null>(null);
+  const [isAway, setIsAway] = useState(false);
   const [picture, setPicture] = useState<PictureRequest | null>(null);
   const [shownId, setShownId] = useState<string | null>(null);
   const [reliveLink, setReliveLink] = useState<string | null>(takeReliveLink);
@@ -121,6 +126,7 @@ export function App() {
     }
     setSwiggyMemories(result.memories);
     setUnavailable(result.unavailable);
+    setIsAway(false);
     setLoginProblem(null);
     setSession('live');
     return true;
@@ -129,8 +135,15 @@ export function App() {
   const openArchive = useCallback(async () => {
     setSession('loading');
     // Without storage (some private windows) the app still works, just with nothing saved.
-    setSavedOrders(await SavedOrders.all().catch(() => []));
+    const saved = await SavedOrders.all().catch(() => []);
+    setSavedOrders(saved);
     if (!(await syncSwiggy())) {
+      // Without internet, or while Swiggy is down, what was saved here can still be looked at.
+      if (saved.length || StorageUtils.getCustomMemories().length) {
+        setIsAway(true);
+        setSession('live');
+        return;
+      }
       setLoginProblem('sync_error');
       setSession('signed_out');
     }
@@ -160,6 +173,7 @@ export function App() {
     setShownId(null);
     goTo('home');
     setLoginProblem(null);
+    setIsAway(false);
     setSession('signed_out');
   };
 
@@ -233,6 +247,7 @@ export function App() {
   // Leaving a game goes back to the list of them.
   const closeGame = useCallback(() => setGame(now => (now === 'list' ? null : 'list')), []);
   const closeReel = useCallback(() => setReel(null), []);
+  const closeSplit = useCallback(() => setSplitting(null), []);
   const closePicture = useCallback(() => setPicture(null), []);
   const closeMenu = useCallback(() => setIsMenuOpen(false), []);
   const closeAdding = useCallback(() => setIsAdding(false), []);
@@ -316,6 +331,21 @@ export function App() {
     hasNewOrder.current = false;
   };
 
+  // One step back closes whatever is on top. An order being placed or a table being booked stays open.
+  const isCommitted = () => Boolean(document.querySelector('.order-panel')) && !document.querySelector('.order-panel .bar-end button');
+  const goBack = () => {
+    if (picture) closePicture();
+    else if (splitting) closeSplit();
+    else if (reel) closeReel();
+    else if (reliveMemory || tableMemory) { if (!isCommitted()) closeRelive(); }
+    else if (openId) closeDetail();
+    else if (isAdding) closeAdding();
+    else if (isMenuOpen) closeMenu();
+    else if (game) closeGame();
+    else goTo('home');
+  };
+  useBackButton(Boolean(picture || splitting || reel || reliveMemory || tableMemory || openId || isAdding || isMenuOpen || game || screen !== 'home'), goBack);
+
   // Shaking a phone at home does the same as "Pick for me".
   const canShake = !isSignedOut && screen === 'home' && !reliveMemory && !tableMemory && !isMenuOpen && !isAdding && !openId && !game;
   const latestPick = useRef(pick);
@@ -350,6 +380,8 @@ export function App() {
 
   const note = !isLive
     ? 'Sample orders'
+    : isAway
+    ? `${navigator.onLine ? "Swiggy didn't answer." : "You're offline."} Showing your saved meals.`
     : unavailable.length > 0
       ? `Swiggy didn't return your ${unavailable.join(' or ')} orders this time.`
       : swiggyMemories.length === 0 ? 'Swiggy returned no recent orders for this account.' : undefined;
@@ -365,7 +397,7 @@ export function App() {
         moment={moment}
       />
 
-      <div className={`app ${screen === 'home' ? 'is-home' : ''} ${isOrdering ? 'invisible' : ''}`} inert={Boolean(isOrdering || opened || isMenuOpen || isAdding || picture || reel || game)}>
+      <div className={`app ${screen === 'home' ? 'is-home' : ''} ${isOrdering ? 'invisible' : ''}`} inert={Boolean(isOrdering || opened || isMenuOpen || isAdding || picture || splitting || reel || game)}>
         <Header
           note={screen === 'home' ? note : undefined}
           count={screen === 'home' && shown ? `${index + 1}/${memories.length}` : undefined}
@@ -420,6 +452,7 @@ export function App() {
               onRestore={isSample ? undefined : handleRestore}
             />
           )}
+          {screen === 'calendar' && <CalendarView memories={memories} onShow={showAtHome} onRelive={openRelive} />}
           {screen === 'year' && <YearView memories={memories} isSample={isSample} onShare={setPicture} onPlay={setReel} />}
           {screen === 'about' && <AboutView isLive={isLive} />}
         </main>
@@ -432,6 +465,7 @@ export function App() {
           refreshFailed={refresh === 'failed'}
           onAsk={handleAsk}
           onMemories={() => goTo('memories')}
+          onCalendar={() => goTo('calendar')}
           onYear={() => goTo('year')}
           onPick={pick}
           onPlay={() => { setIsMenuOpen(false); setGame('list'); }}
@@ -455,7 +489,7 @@ export function App() {
       )}
 
       {opened && (
-        <MemoryDetail
+        <div inert={Boolean(picture || splitting)}><MemoryDetail
           key={opened.id}
           memory={opened}
           isKept={keptIds.has(opened.id)}
@@ -465,8 +499,9 @@ export function App() {
           onClose={closeDetail}
           onRelive={openRelive}
           onTable={openTable}
+          onSplit={setSplitting}
           onShare={setPicture}
-        />
+        /></div>
       )}
 
       {game === 'list' && <PlayView count={memories.length} onPlay={setGame} onClose={closeGame} />}
@@ -477,6 +512,7 @@ export function App() {
       {game === 'pile' && <PileView memories={memories} onOpen={openFromGame} onClose={closeGame} />}
       {game === 'catch' && <CatchView memories={memories} onClose={closeGame} />}
       {reel && <ReelView reel={reel} onClose={closeReel} />}
+      {splitting && <SplitSheet memory={splitting} onClose={closeSplit} />}
       {picture && <PictureSheet picture={picture} onClose={closePicture} />}
 
       {tableMemory && (

@@ -20,11 +20,12 @@ interface MemoryDetailProps {
   onClose: () => void;
   onRelive: (memory: OrderMemory) => void;
   onTable: (memory: OrderMemory) => void;
+  onSplit: (memory: OrderMemory) => void;
   onShare: (picture: PictureRequest) => void;
 }
 
 /** One memory in full: the story, the order, and a form to save or change it. */
-export const MemoryDetail: React.FC<MemoryDetailProps> = ({ memory, isKept, isSample, onSave, onForget, onClose, onRelive, onTable, onShare }) => {
+export const MemoryDetail: React.FC<MemoryDetailProps> = ({ memory, isKept, isSample, onSave, onForget, onClose, onRelive, onTable, onSplit, onShare }) => {
   // Saving is why an unsaved memory was opened, so its form is ready.
   const [isEditing, setIsEditing] = useState(!isKept);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -89,6 +90,7 @@ export const MemoryDetail: React.FC<MemoryDetailProps> = ({ memory, isKept, isSa
 
               <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
                 {memory.category === 'Food' && <button onClick={() => onTable(memory)} className="link">Book a table there</button>}
+                {memory.totalAmount > 0 && <button onClick={() => onSplit(memory)} className="link">Split the bill</button>}
                 <button onClick={() => onShare({ dish: dishFor(memory), ...photosOf(memory), title, lines: [line] })} className="link">Share as a picture</button>
                 <button onClick={() => setIsEditing(true)} className="link">{isKept ? 'Edit this memory' : 'Save this memory'}</button>
                 {isKept && !isSample && memory.festivalOrEvent && memory.category !== 'Dineout' && (

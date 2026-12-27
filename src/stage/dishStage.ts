@@ -39,6 +39,8 @@ export interface DishStage {
   setOrder(isOpen: boolean, isSent: boolean): void;
   /** Swiping is on at home, and off behind the login text and the order. */
   setSwipe(isOn: boolean): void;
+  /** Keeps this many pixels at the bottom, and above, free for words on an upright phone. */
+  setRoom(pixels: number, above?: number): void;
   setAsleep(isAsleep: boolean): void;
   /** Puts out the candles, and throws some of the cake's trimmings in the air. */
   blow(): void;
@@ -54,6 +56,9 @@ export interface DishStage {
 }
 
 type Shape = 'wide' | 'tall';
+
+/** The height of the bar over the dish on a phone. */
+const TOP_LINE = 58;
 interface Picture { colour: WebGLTexture; map: WebGLTexture; size: [number, number]; readyAt: number; usedAt: number }
 
 const WHITE = [1, 1, 1];
@@ -154,6 +159,10 @@ export function createDishStage(canvas: HTMLCanvasElement, { isStill, onGo, onDr
   const crack = { apart: 0, speed: 0, isHeld: false, wanted: null as number | null };
   let style = 0;
   let isFirstLook = true;
+  // How big the picture is drawn, and how far down it starts, to leave the words their room.
+  const view = { size: 1, down: 0 };
+  let room = 0;
+  let roomAbove = TOP_LINE;
   const pointer = [0, 0];
   const lean = [0, 0];
 
@@ -313,6 +322,7 @@ export function createDishStage(canvas: HTMLCanvasElement, { isStill, onGo, onDr
 
   const draw = () => {
     if (isGone || items.length === 0) return;
+    fitView();
     gl.useProgram(program);
     gl.bindVertexArray(layout);
     const last = items.length - 1;
@@ -352,6 +362,7 @@ export function createDishStage(canvas: HTMLCanvasElement, { isStill, onGo, onDr
     gl.uniform2f(at('R'), canvas.width, canvas.height);
     gl.uniform2f(at('I'), ...size);
     gl.uniform2f(at('M'), lean[0], lean[1]);
+    gl.uniform2f(at('C'), view.size, view.down);
     gl.uniform1f(at('tall'), shape === 'tall' ? 1 : 0);
     gl.uniform1f(at('t'), time);
     gl.uniform1f(at('X'), here - left);
@@ -381,7 +392,8 @@ export function createDishStage(canvas: HTMLCanvasElement, { isStill, onGo, onDr
         isTall: shape === 'tall',
         screen: [canvas.width, canvas.height],
         picture: size,
-        finger: [(finger.x - width / 2) / height, finger.y / height - 0.5],
+        view: [view.size, view.down],
+        finger: [(finger.x - width / 2) / view.size / height, (finger.y / height - view.down) / view.size - 0.5],
         time,
         apart,
         between,
@@ -397,12 +409,31 @@ export function createDishStage(canvas: HTMLCanvasElement, { isStill, onGo, onDr
   const towards = (from: number, to: number, share: number) => from + (to - from) * Math.min(1, share);
 
   const unit = () => (shape === 'tall' ? width : height);
+  const span = () => unit() * view.size;
+  /** The middle of the dish, from the top of the screen. */
+  const middle = () => (0.42 * view.size + view.down) * height;
+
+  /** On an upright phone, fits the dish between the top line and the words. Taller phones have room already. */
+  const fitView = () => {
+    let [size, down] = [1, 0];
+    if (shape === 'tall' && room > 0) {
+      const picture = Math.max(height, (width * 16) / 9);
+      const top = 0.47 * height - 0.33 * picture;
+      const bottom = 0.47 * height + 0.24 * picture;
+      const last = Math.min(bottom, height - room);
+      size = clamp((last - roomAbove) / (bottom - top), 0.6, 1);
+      down = (last - size * bottom) / height;
+    }
+    const free = 1 - smooth(order);
+    view.size = 1 + (size - 1) * free;
+    view.down = down * free;
+  };
 
   /** Throws the dish's own ingredients in the air from the middle of it. */
   const celebrate = (count: number, power = 1) => {
     const item = items[goal];
     if (isStill || !item) return;
-    burst.throwFrom(width / 2, height * 0.42, DISHES[item.dish].pieces, count, unit(), power);
+    burst.throwFrom(width / 2, middle(), DISHES[item.dish].pieces, count, unit(), power);
   };
 
   const touch = (x: number, y: number, strength: number) => {
@@ -414,7 +445,7 @@ export function createDishStage(canvas: HTMLCanvasElement, { isStill, onGo, onDr
 
   const placeOf = (piece: number) => {
     const [x, y, scale] = DISHES[items[goal].dish].spots[shape][piece];
-    return { x: width / 2 + x * unit(), y: height * 0.45 + y * unit(), reach: Math.max(26, (scale * unit()) / 2) };
+    return { x: width / 2 + x * span(), y: (0.45 * view.size + view.down) * height + y * span(), reach: Math.max(26, (scale * span()) / 2) };
   };
 
   const stepMotion = (seconds: number) => {
@@ -440,7 +471,7 @@ export function createDishStage(canvas: HTMLCanvasElement, { isStill, onGo, onDr
     crack.speed *= Math.exp(-(isKept ? 7 : 11) * seconds);
     crack.apart = Math.max(0, crack.apart + crack.speed * seconds);
     if (!isKept && wasApart > 0.03 && crack.apart <= 0.03) {
-      touch(width / 2, height * 0.42, 0.9);
+      touch(width / 2, middle(), 0.9);
       Sound.pop();
     }
     burst.step(seconds, unit(), height);
@@ -448,7 +479,7 @@ export function createDishStage(canvas: HTMLCanvasElement, { isStill, onGo, onDr
       wheel.step(seconds);
       if (wheel.isDone()) {
         wheel = null;
-        touch(width / 2, height * 0.42, 1);
+        touch(width / 2, middle(), 1);
         celebrate(22);
         Sound.cheer();
       }
@@ -457,18 +488,18 @@ export function createDishStage(canvas: HTMLCanvasElement, { isStill, onGo, onDr
     pushed.forEach((push, piece) => {
       const spot = placeOf(piece);
       if (held?.piece === piece) {
-        push.x = (held.x - spot.x) / unit();
-        push.y = (held.y - spot.y) / unit();
+        push.x = (held.x - spot.x) / span();
+        push.y = (held.y - spot.y) / span();
         push.vx = 0;
         push.vy = 0;
         return;
       }
-      const dx = spot.x + push.x * unit() - finger.x;
-      const dy = spot.y + push.y * unit() - finger.y;
-      const far = Math.hypot(dx, dy) / unit();
+      const dx = spot.x + push.x * span() - finger.x;
+      const dy = spot.y + push.y * span() - finger.y;
+      const far = Math.hypot(dx, dy) / span();
       const shove = isSwipeOn && !drag && far < 0.2 ? (0.2 - far) * 38 : 0;
-      push.vx += ((dx / unit() / (far + 0.02)) * shove - push.x * 16 - push.vx * 2.6) * seconds;
-      push.vy += ((dy / unit() / (far + 0.02)) * shove - push.y * 16 - push.vy * 2.6) * seconds;
+      push.vx += ((dx / span() / (far + 0.02)) * shove - push.x * 16 - push.vx * 2.6) * seconds;
+      push.vy += ((dy / span() / (far + 0.02)) * shove - push.y * 16 - push.vy * 2.6) * seconds;
       push.x += push.vx * seconds;
       push.y += push.vy * seconds;
       push.turn += (push.vx * 5 - push.turn * 1.4) * seconds;
@@ -548,7 +579,7 @@ export function createDishStage(canvas: HTMLCanvasElement, { isStill, onGo, onDr
     if (!isStill) {
       const piece = pushed.findIndex((push, i) => {
         const spot = placeOf(i);
-        return Math.hypot(spot.x + push.x * unit() - event.clientX, spot.y + push.y * unit() - event.clientY) < spot.reach;
+        return Math.hypot(spot.x + push.x * span() - event.clientX, spot.y + push.y * span() - event.clientY) < spot.reach;
       });
       if (piece >= 0) {
         held = { piece, x: event.clientX, y: event.clientY, vx: 0, vy: 0, at: event.timeStamp };
@@ -565,8 +596,8 @@ export function createDishStage(canvas: HTMLCanvasElement, { isStill, onGo, onDr
     finger.y = event.clientY;
     if (held) {
       const passed = Math.max(0.008, (event.timeStamp - held.at) / 1000);
-      held.vx = held.vx * 0.5 + ((event.clientX - held.x) / unit() / passed) * 0.5;
-      held.vy = held.vy * 0.5 + ((event.clientY - held.y) / unit() / passed) * 0.5;
+      held.vx = held.vx * 0.5 + ((event.clientX - held.x) / span() / passed) * 0.5;
+      held.vy = held.vy * 0.5 + ((event.clientY - held.y) / span() / passed) * 0.5;
       Object.assign(held, { x: event.clientX, y: event.clientY, at: event.timeStamp });
       return;
     }
@@ -733,10 +764,10 @@ export function createDishStage(canvas: HTMLCanvasElement, { isStill, onGo, onDr
     setOrder(isOpen, hasLeft) {
       if (isOpen === isOrderOpen && hasLeft === isSent) return;
       if (hasLeft && !isSent) {
-        touch(width / 2, height * 0.42, 1.2);
+        touch(width / 2, middle(), 1.2);
         celebrate(60, 1.25);
         Sound.cheer();
-      } else if (isOpen && !isOrderOpen) touch(width / 2, height * 0.42, 0.7);
+      } else if (isOpen && !isOrderOpen) touch(width / 2, middle(), 0.7);
       isOrderOpen = isOpen;
       isSent = hasLeft;
       settle();
@@ -748,6 +779,12 @@ export function createDishStage(canvas: HTMLCanvasElement, { isStill, onGo, onDr
         drag = null;
         crack.isHeld = false;
       }
+    },
+    setRoom(pixels, above = TOP_LINE) {
+      if (pixels === room && above === roomAbove) return;
+      room = pixels;
+      roomAbove = above;
+      settle();
     },
     setAsleep(asleep) {
       isAsleep = asleep;
@@ -769,7 +806,7 @@ export function createDishStage(canvas: HTMLCanvasElement, { isStill, onGo, onDr
     },
     beat(strength, count) {
       if (isStill) return;
-      touch(width / 2, height * 0.42, strength);
+      touch(width / 2, middle(), strength);
       if (count) celebrate(count, 1.1);
     },
     isReady() {

@@ -7,6 +7,7 @@ import { photosOf } from '../utils/photo';
 import { DishPhoto } from './DishPhoto';
 import { headingFor, titleFor } from '../utils/heading';
 import { rupees } from '../utils/money';
+import { SpendingChart } from './SpendingChart';
 import type { PictureRequest } from './PictureSheet';
 import type { Reel } from './ReelView';
 
@@ -77,6 +78,7 @@ export const YearView: React.FC<YearViewProps> = ({ memories, isSample, onShare,
           {facts.map(([number, label]) => <div key={label}><dt>{label}</dt><dd>{number}</dd></div>)}
         </dl>
         <div className="page-lead space-y-1">{sentences.map(sentence => <p key={sentence}>{sentence}</p>)}</div>
+        {paid.length > 1 && <SpendingChart key={year} year={year} memories={paid} />}
         {paid.length > 1 && (
           <details key={year}>
             <summary className="link">See how {rupees(totalSpent)} adds up</summary>

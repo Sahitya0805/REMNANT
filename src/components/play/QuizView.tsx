@@ -69,7 +69,7 @@ export const QuizView: React.FC<{ memories: OrderMemory[]; onClose: () => void }
   const most = questions.length * 100;
   return (
     <PlayScreen label="Remember this?" onClose={onClose}>
-      <PlayStage items={items} index={Math.min(at, items.length - 1)} onReady={ready => { stage.current = ready; }} />
+      <PlayStage items={items} index={Math.min(at, items.length - 1)} onReady={ready => { stage.current = ready; ready?.setRoom(200, 140); }} />
       <div className={`play-words quiz-words ${question ? '' : 'is-end'}`} aria-live="polite">
         {question ? (
           <>

@@ -39,7 +39,7 @@ export const PartyView: React.FC<{ memories: OrderMemory[]; onClose: () => void 
   return (
     <PlayScreen label="Party" onClose={onClose} actions={<button onClick={() => setIsMuted(!isMuted)} aria-pressed={isMuted}>{isMuted ? 'Unmute' : 'Mute'}</button>}>
       <div className="party-floor" onPointerDown={() => stage.current?.beat(1.2, 22)}>
-        <PlayStage items={items} index={index} onReady={ready => { stage.current = ready; }} />
+        <PlayStage items={items} index={index} onReady={ready => { stage.current = ready; ready?.setRoom(110); }} />
       </div>
       <h1 className="party-words" aria-label={title}>
         {title.split(' ').map((word, w) => (

@@ -6,7 +6,7 @@
 
 @layer base {
   :root {
-    --edge: 44px;
+    --edge: max(44px, env(safe-area-inset-left), env(safe-area-inset-right));
     --accent-color: #ff5200;
     /* The orange is too light for small words on white, so words use this one. */
     --accent-text: #b43a00;
@@ -146,7 +146,7 @@
   display: flex;
   align-items: center;
   gap: 24px;
-  padding: 24px var(--edge);
+  padding: calc(24px + env(safe-area-inset-top)) var(--edge) 24px;
 }
 
 .bar button { padding-block: 12px; margin-block: -12px; }
@@ -247,6 +247,7 @@
 .facts dt { font-weight: 600; }
 
 .menu-body { display: grid; gap: 48px; padding: 24px var(--edge) 48px; }
+.menu-body > * { min-width: 0; }
 .menu-links { display: grid; justify-items: start; gap: 10px; }
 
 .menu-links > * {
@@ -370,10 +371,11 @@
 
 @media (max-width: 760px) {
   :root { --edge: 22px; }
+  .menu-links > * { font-size: clamp(27px, 4.4dvh, 34px); }
   body { font-size: 17px; }
   h1, h2 { font-size: 34px; }
 
-  .bar { padding-block: 18px; gap: 14px; }
+  .bar { padding-block: calc(18px + env(safe-area-inset-top)) 18px; gap: 14px; }
   .bar-end { gap: 18px; }
   .bar-note { font-size: 16px; line-height: 1.25; }
 
@@ -393,10 +395,11 @@
   .page-lead { font-size: 20px; }
   .facts div { grid-template-columns: 1fr; gap: 2px; }
   .menu-body { gap: 36px; padding-top: 12px; }
-  .menu-links > * { font-size: 34px; }
   .ask input { font-size: 19px; }
 
-  .row { gap: 12px; }
+  .row { flex-wrap: wrap; gap: 0; }
+  .row-main { flex-basis: 100%; }
+  .row > .link { margin: -14px 0 6px 74px; }
   .row-main { gap: 14px; }
   .row img { width: 60px; height: 60px; }
   .row b { font-size: 19px; }
@@ -415,11 +418,6 @@
   .order-bottom { bottom: -20px; padding-bottom: 20px; }
   .is-sent .order-scroll h2 { font-size: 34px; }
   .stage-order .stage-plain, .stage-sent .stage-plain { left: 50%; top: 24%; width: 58vw; }
-}
-
-/* The login text is tall on a phone, so the dish sits higher. */
-@media (max-width: 760px) and (max-aspect-ratio: 17/20) {
-  .stage-login { top: -17dvh; }
 }
 
 /* A phone on its side has room for only a little. */
@@ -454,7 +452,7 @@
 @keyframes land { from { scale: 1.35 0.7; } }
 
 /* Two columns keep the whole menu on one screen. */
-@media (min-width: 900px) {
+@media (min-width: 640px) {
   .menu-links { display: block; columns: 2; column-gap: 72px; width: fit-content; }
   .menu-links > * { display: block; break-inside: avoid; margin-bottom: 14px; }
 }
@@ -478,7 +476,8 @@
 @media (orientation: portrait) {
   .battle-sides { grid-template: 1fr 1fr / 1fr; }
   .battle-sides button { padding: 0 20px; }
-  .battle-sides button:first-child { padding-bottom: 7dvh; }
+  .battle-sides button:first-child { padding-bottom: 6.5dvh; }
+  .battle-sides b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.2; }
   .battle-sides button:last-child { padding-bottom: 72px; }
 }
 
@@ -509,4 +508,50 @@
   .quiz-options { flex-direction: column; align-items: flex-start; }
   .quiz-words h1 { max-width: none; }
   .quiz-words.is-end p { max-width: 16em; }
+}
+
+/* Fingers need more room than a mouse. */
+@media (pointer: coarse) {
+  .link { padding-block: 11px; }
+  .line-action { padding-top: 8px; }
+  .choices button { padding-block: 11px; }
+}
+
+/* A month of dishes. */
+.month { display: flex; align-items: start; justify-content: space-between; gap: 16px; }
+.month-steps { display: flex; margin-right: -10px; }
+.month-steps button { padding: 10px; }
+.month-steps button:disabled { opacity: 0.25; }
+.days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; max-width: 560px; }
+.days-name { color: var(--text-secondary); font-size: 14px; text-align: center; }
+.day { position: relative; display: grid; place-items: center; aspect-ratio: 1; border-radius: 50%; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.day.has-meal { padding: 7%; background: var(--accent-color); color: var(--text-primary); animation: pop-in 0.5s cubic-bezier(0.2, 1.5, 0.4, 1) backwards; }
+.day.has-meal img { width: 100%; height: 100%; object-fit: contain; }
+.day.has-meal img.is-photo { border-radius: 50%; object-fit: cover; }
+.day.has-meal[aria-pressed='true'] { outline: 3px solid var(--text-primary); outline-offset: 2px; }
+.day.has-meal > span { position: absolute; left: -2px; bottom: -4px; min-width: 24px; padding: 1px 5px; border-radius: 999px; background: #fff; font-size: 13px; font-weight: 600; text-align: center; }
+.day.has-meal > b { position: absolute; top: -4px; right: -2px; min-width: 22px; padding: 1px 5px; border-radius: 999px; background: var(--text-primary); color: #fff; font-size: 13px; text-align: center; }
+@keyframes pop-in { from { opacity: 0; scale: 0.4; } }
+
+/* What was spent, one bar for each month or day. */
+.bars { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; margin-top: 16px; }
+.bars button { display: grid; gap: 6px; justify-items: center; }
+.bars-track { display: grid; align-items: end; width: min(100%, 24px); height: 132px; border-bottom: 1px solid var(--border-color); }
+.bars-track > span { min-height: 0; border-radius: 4px 4px 0 0; background: var(--accent-color); opacity: 0.45; transition: opacity 0.2s; transform-origin: bottom; animation: grow 0.7s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+.bars button[aria-pressed='true'] .bars-track > span { opacity: 1; }
+.bars button:focus-visible { outline-offset: 1px; }
+.bars-name { height: 20px; color: var(--text-secondary); font-size: 14px; line-height: 20px; white-space: nowrap; }
+@keyframes grow { from { transform: scaleY(0); } }
+
+.split li { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 4px 20px; padding-block: 12px; border-top: 1px solid var(--border-color); }
+.split-name { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.split-name b { font-size: 22px; font-weight: 500; letter-spacing: -0.02em; line-height: 1.2; }
+.split-name span { color: var(--text-secondary); }
+.split-amount { font-size: 22px; font-variant-numeric: tabular-nums; }
+.split-steps { display: flex; min-width: 132px; }
+.split-steps button { padding: 14px; }
+.split-steps button:disabled { opacity: 0.3; }
+@media (max-width: 480px) {
+  .split li { grid-template-columns: 1fr auto; }
+  .split-steps { grid-column: 1 / -1; margin: -6px 0 -6px -14px; }
 }

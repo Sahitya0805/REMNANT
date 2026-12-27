@@ -26,6 +26,10 @@ People don't remember restaurant names or receipt numbers — they remember mome
 - **Share, look back, back up**: Turn a memory or a year of meals into a picture, let the app pick something to have, and download saved memories to move them to another browser.
 - **The real dish**: Each order shows Swiggy's own photo of what was in it, from the order or the restaurant's menu. An order with two dishes shows both.
 - **Play with it**: Hold a dish to shatter it and let go to put it back together, let two dishes battle and order the winner, fly through every meal in a 3D tunnel, guess a meal while its dish comes together, watch the dishes dance to music made in the browser, drop every meal into a pile, stack falling plates, tap a dish to burst it into ingredients, throw the ingredients around, spin a wheel of dishes (or shake the phone) to pick one, and blow on the microphone to put out birthday candles. The breath is measured on the device and never kept or sent.
+- **Calendar**: A month at a time, with the dish that was had on each day.
+- **Split the bill**: Divides an order by shares, down to the paisa, and sends the list to a chat.
+- **Spending**: The year page shows what each month or day cost, and how the total adds up.
+- **On a phone**: It can be added to the home screen, the back button goes back inside the app, and saved memories open without internet. Orders and logins are never kept by the offline copy.
 - **Play my year**: A short film of the year's meals, recorded in the browser and saved or shared as a video. Prices are left out.
 - **Order again**: Ask to "order what we had on Mom's birthday". REMNANT finds the order, checks what is available now, looks for an open restaurant or Instamart for anything missing, and shows Swiggy's bill. Nothing is ordered until the user picks a payment method and confirms. Food orders are limited to ₹1000 by Swiggy. Sample orders use a practice run that never contacts Swiggy.
 
