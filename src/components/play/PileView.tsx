@@ -32,8 +32,8 @@ export const PileView: React.FC<{ memories: OrderMemory[]; onOpen: (memory: Orde
       pile.resize(w, h);
     });
 
-    // Together they cover a little over a third of the screen, however many there are.
-    const usual = Math.min(150, Math.max(34, Math.sqrt((width * height * 0.4) / Math.PI / Math.max(meals.length, 4))));
+    // Together they cover a little over a third of the screen, or less on a phone held sideways, where the words need the room.
+    const usual = Math.min(150, Math.max(34, Math.sqrt((width * height * (height <= 520 ? 0.27 : 0.4)) / Math.PI / Math.max(meals.length, 4))));
     void Promise.all(meals.map(async (memory, i) => {
       const picture = await drawPlate(memory).catch(() => null);
       if (!picture || isGone) return;

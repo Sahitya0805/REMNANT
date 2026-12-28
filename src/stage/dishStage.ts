@@ -1,5 +1,5 @@
 import { loadImage } from '../utils/photo';
-import { DISHES, Effect, PHOTO_STAND, SIDE } from './dishes';
+import { DISHES, Effect, PHOTO_STAND, SIDE, type Spot } from './dishes';
 import type { DishName } from './dishFor';
 import { createBurst, createSprites } from './pieces';
 import { link } from './link';
@@ -59,6 +59,9 @@ type Shape = 'wide' | 'tall';
 
 /** The height of the bar over the dish on a phone. */
 const TOP_LINE = 58;
+/** A phone held sideways is no taller than this, and its words need this much beside the dish. The styles match. */
+const SHORT = 520;
+const WORDS_BESIDE = 232;
 interface Picture { colour: WebGLTexture; map: WebGLTexture; size: [number, number]; readyAt: number; usedAt: number }
 
 const WHITE = [1, 1, 1];
@@ -350,7 +353,9 @@ export function createDishStage(canvas: HTMLCanvasElement, { isStill, onGo, onDr
       gl.uniform1i(at(`m${slot}`), item.photo ? Effect.none : dish.effect);
       gl.uniform4f(at(`Q${slot}`), ...(item.photo ? PHOTO_STAND : dish[shape]));
       gl.uniform3fv(at(`g${slot}`), slot === 1 && last === 0 ? (colourAt(0) === WHITE ? ORANGE : WHITE) : colourAt(index));
-      gl.uniform4fv(at(`S${slot}[0]`), spots.flatMap(([x, y, scale, turn], spot) => {
+      gl.uniform4fv(at(`S${slot}[0]`), spots.flatMap((place, spot) => {
+        const [x, y] = spotOf(place);
+        const [, , scale, turn] = place;
         const push = index === Math.round(here) ? pushed[spot] : undefined;
         return push ? [x + push.x, y + push.y, scale, turn + push.turn] : [x, y, scale, turn];
       }));
@@ -413,7 +418,15 @@ export function createDishStage(canvas: HTMLCanvasElement, { isStill, onGo, onDr
   /** The middle of the dish, from the top of the screen. */
   const middle = () => (0.42 * view.size + view.down) * height;
 
-  /** On an upright phone, fits the dish between the top line and the words. Taller phones have room already. */
+  /** Where a floating piece belongs, moved down if it would cover the top line of an upright screen. */
+  const spotOf = (spot: Spot): [number, number] => {
+    const [x, y, scale] = spot;
+    if (shape !== 'tall') return [x, y];
+    const highest = (TOP_LINE + 12 - (0.45 * view.size + view.down) * height) / span() + scale * 0.6;
+    return [x, Math.max(y, highest)];
+  };
+
+  /** Fits the dish between the top line and the words on an upright phone, and beside them on a phone held sideways. */
   const fitView = () => {
     let [size, down] = [1, 0];
     if (shape === 'tall' && room > 0) {
@@ -423,6 +436,9 @@ export function createDishStage(canvas: HTMLCanvasElement, { isStill, onGo, onDr
       const last = Math.min(bottom, height - room);
       size = clamp((last - roomAbove) / (bottom - top), 0.6, 1);
       down = (last - size * bottom) / height;
+    } else if (shape === 'wide' && height <= SHORT) {
+      size = clamp((width / 2 - WORDS_BESIDE) / (0.47 * height), 0.6, 1);
+      down = 0.44 * (1 - size);
     }
     const free = 1 - smooth(order);
     view.size = 1 + (size - 1) * free;
@@ -444,7 +460,9 @@ export function createDishStage(canvas: HTMLCanvasElement, { isStill, onGo, onDr
   };
 
   const placeOf = (piece: number) => {
-    const [x, y, scale] = DISHES[items[goal].dish].spots[shape][piece];
+    const place = DISHES[items[goal].dish].spots[shape][piece];
+    const [x, y] = spotOf(place);
+    const scale = place[2];
     return { x: width / 2 + x * span(), y: (0.45 * view.size + view.down) * height + y * span(), reach: Math.max(26, (scale * span()) / 2) };
   };
 

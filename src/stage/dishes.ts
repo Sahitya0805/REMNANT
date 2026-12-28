@@ -15,7 +15,7 @@ const Piece = {
 } as const;
 
 /** x and y from the middle, size, turn, nearness, blur. In screen heights on a wide screen, and screen widths on a tall one. */
-type Spot = [x: number, y: number, size: number, turn: number, near: number, blur: number];
+export type Spot = [x: number, y: number, size: number, turn: number, near: number, blur: number];
 type Spots = { wide: Spot[]; tall: Spot[] };
 
 const BESIDE_CAKE: Spots = {
