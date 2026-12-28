@@ -1,4 +1,4 @@
-import { SwiggyAuthError } from './mcp.js';
+import { SwiggyAuthError, SwiggyBusyError } from './mcp.js';
 import { clearTokenCookies, json, readAccessToken, readRefreshToken, requestTokens, tokenCookies } from './oauth.js';
 
 /** Runs `work` with the user's token, refreshing it once if it has expired, and answers with the result as JSON. */
@@ -13,7 +13,10 @@ export async function respondWithToken(request: Request, label: string, work: (t
       const tokens = await requestTokens({ grant_type: 'refresh_token', refresh_token: refreshToken });
       cookies = tokenCookies(request, tokens);
       return tokens.access_token;
-    } catch {
+    } catch (error) {
+      // Only a clear no ends the login. Swiggy being busy or down doesn't.
+      const { status } = error as { status?: number };
+      if (status === undefined || status === 429 || status >= 500) throw error;
       throw new SwiggyAuthError('Refresh failed');
     }
   };
@@ -31,7 +34,13 @@ export async function respondWithToken(request: Request, label: string, work: (t
     }
   } catch (error) {
     if (error instanceof SwiggyAuthError) return json({ error: 'signed_out' }, 401, clearTokenCookies(request));
+    if (error instanceof SwiggyBusyError || (error as { status?: number }).status === 429) {
+      console.error(`${label} reached Swiggy's limit`);
+      return json({ error: 'busy', seconds: (error as SwiggyBusyError).seconds }, 429, cookies);
+    }
     console.error(`${label} failed:`, (error as Error).message);
-    return json({ error: 'swiggy_unavailable' }, 502, cookies);
+    // The number tells a blocked request from a broken one. Swiggy's words stay in the log.
+    const { code, status = code } = error as { code?: unknown; status?: unknown };
+    return json({ error: 'swiggy_unavailable', status: typeof status === 'number' ? status : undefined }, 502, cookies);
   }
 }

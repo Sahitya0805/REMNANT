@@ -1,5 +1,5 @@
 import type { BookResult, Place, TableBooking, TableRequest, TableRestaurant, TableTime, TableTimes } from '../types/table';
-import { SignedOutError } from './relive';
+import { ask, SignedOutError } from '../utils/ask';
 
 /** The steps of booking a table. The practice run answers them without contacting Swiggy. */
 export interface TableSteps {
@@ -8,22 +8,13 @@ export interface TableSteps {
   book(request: TableRequest): Promise<BookResult>;
 }
 
-async function ask<T>(body: Record<string, unknown>): Promise<T> {
-  const response = await fetch('/api/table', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-  if (response.status === 401) throw new SignedOutError('Signed out of Swiggy');
-  if (!response.ok) throw new Error(`Table ${String(body.step)} failed (${response.status})`);
-  return await response.json() as T;
-}
+const send = <T>(body: Record<string, unknown>, canRepeat = false) => ask<T>('/api/table', { body, canRepeat });
 
 export const liveTable: TableSteps = {
-  find: (name, place) => ask({ step: 'find', name, place }),
-  times: restaurant => ask({ step: 'times', restaurant }),
+  find: (name, place) => send({ step: 'find', name, place }, true),
+  times: restaurant => send({ step: 'times', restaurant }, true),
   // Any failure to get an answer may still have booked the table.
-  book: request => ask<BookResult>({ step: 'book', ...request }).catch(error => {
+  book: request => send<BookResult>({ step: 'book', ...request }).catch(error => {
     if (error instanceof SignedOutError) throw error;
     return { state: 'unclear' };
   }),

@@ -1,6 +1,6 @@
 import type { PastChoice } from '../../src/types/relive.js';
 import { exactTotal, extrasLast, looksExtra, plainName, splitItems } from './items.js';
-import { isAuthError, SwiggyAuthError, withServer, type ToolCall } from './mcp.js';
+import { isAuthError, SwiggyAuthError, SwiggyBusyError, withServer, type ToolCall } from './mcp.js';
 
 /** The only order fields sent to the browser. Addresses, phone numbers and payment details are left out. */
 export interface LiveOrder {
@@ -130,16 +130,18 @@ const fetchInstamart = (token: string) => withServer('im', token, async call => 
 export async function fetchLiveOrders(token: string): Promise<{ orders: LiveOrder[]; unavailable: string[] }> {
   const orders: LiveOrder[] = [];
   const unavailable: string[] = [];
+  let busy: SwiggyBusyError | undefined;
   // One server at a time, as Swiggy's rate-limit guidance asks.
   for (const [name, load] of [['Food', fetchFood], ['Instamart', fetchInstamart]] as const) {
     try {
       orders.push(...await load(token));
     } catch (error) {
       if (error instanceof SwiggyAuthError) throw error;
+      if (error instanceof SwiggyBusyError) busy = error;
       console.error(`${name} orders failed:`, (error as Error).message);
       unavailable.push(name);
     }
   }
-  if (unavailable.length === 2) throw new Error('No Swiggy server returned orders');
+  if (unavailable.length === 2) throw busy ?? new Error('No Swiggy server returned orders');
   return { orders, unavailable };
 }

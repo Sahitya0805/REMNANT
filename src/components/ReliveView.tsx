@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { OrderMemory } from '../types/memory';
 import type { AddressOption, RelivePlan, Remix } from '../types/relive';
-import { liveRelive, SignedOutError } from '../ai/relive';
+import { liveRelive } from '../ai/relive';
 import { practiceRelive } from '../ai/practiceRelive';
 import { startingQuantities } from '../ai/request';
+import { BusyError, SignedOutError, useIsWaitingForSwiggy } from '../utils/ask';
 import { longDate } from '../utils/dates';
 import { headingFor } from '../utils/heading';
 import { ReliveBasket } from './ReliveBasket';
@@ -33,14 +34,15 @@ export const ReliveView: React.FC<ReliveViewProps> = ({ memory, firstRemix, isSa
   const [plan, setPlan] = useState<RelivePlan | null>(null);
   const [remix, setRemix] = useState(firstRemix);
   const [spent, setSpent] = useState(0);
-  const [failure, setFailure] = useState<'signed_out' | 'unavailable' | null>(null);
+  const [failure, setFailure] = useState<'signed_out' | 'busy' | 'unavailable' | null>(null);
   // How many of the orders were placed. Past the last one, the dish leaves.
   const placedCount = useRef(0);
   const [busyBasket, setBusyBasket] = useState<number | null>(null);
 
   const steps = isSample ? practiceRelive : liveRelive;
+  const isWaiting = useIsWaitingForSwiggy();
 
-  const fail = (error: unknown) => setFailure(error instanceof SignedOutError ? 'signed_out' : 'unavailable');
+  const fail = (error: unknown) => setFailure(error instanceof SignedOutError ? 'signed_out' : error instanceof BusyError ? 'busy' : 'unavailable');
 
   // Only the latest search counts, so tapping two changes quickly can't show the first one's answer.
   const latestSearch = useRef(0);
@@ -202,15 +204,17 @@ export const ReliveView: React.FC<ReliveViewProps> = ({ memory, firstRemix, isSa
           </div>
         )}
 
+        {isWaiting && <p role="status" className="text-center">Swiggy is busy. Trying again in a moment.</p>}
+
         {failure === 'signed_out' && (
           <div role="alert" className="space-y-3">
             <p>Your Swiggy login has expired. Your saved memories are still here.</p>
             <a href="/api/auth/login" className={ACTION}>Log in with Swiggy</a>
           </div>
         )}
-        {failure === 'unavailable' && (
+        {(failure === 'unavailable' || failure === 'busy') && (
           <div role="alert" className="space-y-3">
-            <p>Swiggy didn't answer. Nothing was ordered.</p>
+            <p>{failure === 'busy' ? 'Swiggy limits how often you can ask, and you have reached it.' : "Swiggy didn't answer."} Nothing was ordered.{failure === 'busy' && ' Wait a minute, then try again.'}</p>
             <button onClick={() => void (address ? search(address, remix) : start())} className={ACTION}>Try again</button>
           </div>
         )}

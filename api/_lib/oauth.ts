@@ -113,9 +113,9 @@ export async function requestTokens(body: Record<string, string>): Promise<Token
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(10_000),
   });
-  if (!response.ok) throw new Error(`Token request failed (${response.status})`);
+  if (!response.ok) throw Object.assign(new Error(`Token request failed (${response.status})`), { status: response.status });
   const tokens = await response.json() as Partial<Tokens>;
-  if (!tokens.access_token) throw new Error('Token response had no access_token');
+  if (!tokens.access_token) throw Object.assign(new Error('Token response had no access_token'), { status: 400 });
   return {
     access_token: tokens.access_token,
     refresh_token: tokens.refresh_token,

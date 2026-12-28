@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Minus, Plus } from 'lucide-react';
-import { SignedOutError } from '../ai/relive';
+import { BusyError, SignedOutError, useIsWaitingForSwiggy } from '../utils/ask';
 import { bookingEvent, CITIES, liveTable, practiceTable } from '../ai/table';
 import type { OrderMemory } from '../types/memory';
 import type { Place, TableBooking, TableRestaurant, TableTime, TableTimes } from '../types/table';
@@ -40,10 +40,11 @@ export const TableView: React.FC<TableViewProps> = ({ memory, isSample, isSent, 
   const [notice, setNotice] = useState('');
   const [unclear, setUnclear] = useState<string | null>(null);
   const [booking, setBooking] = useState<TableBooking | null>(null);
-  const [failure, setFailure] = useState<'signed_out' | 'unavailable' | null>(null);
+  const [failure, setFailure] = useState<'signed_out' | 'busy' | 'unavailable' | null>(null);
   const retry = useRef<() => void>(() => undefined);
 
   const steps = isSample ? practiceTable : liveTable;
+  const isWaiting = useIsWaitingForSwiggy();
   const isBooking = busy === 'booking';
 
   const run = useCallback(async (kind: 'finding' | 'times' | 'booking', work: () => Promise<void>) => {
@@ -53,7 +54,7 @@ export const TableView: React.FC<TableViewProps> = ({ memory, isSample, isSent, 
     try {
       await work();
     } catch (error) {
-      setFailure(error instanceof SignedOutError ? 'signed_out' : 'unavailable');
+      setFailure(error instanceof SignedOutError ? 'signed_out' : error instanceof BusyError ? 'busy' : 'unavailable');
     } finally {
       setBusy(null);
     }
@@ -261,15 +262,17 @@ export const TableView: React.FC<TableViewProps> = ({ memory, isSample, isSent, 
           </section>
         )}
 
+        {isWaiting && <p role="status" className="text-center">Swiggy is busy. Trying again in a moment.</p>}
+
         {failure === 'signed_out' && (
           <div role="alert" className="space-y-3">
             <p>Your Swiggy login has expired. Your saved memories are still here.</p>
             <a href="/api/auth/login" className={ACTION}>Log in with Swiggy</a>
           </div>
         )}
-        {failure === 'unavailable' && (
+        {(failure === 'unavailable' || failure === 'busy') && (
           <div role="alert" className="space-y-3">
-            <p>Swiggy didn't answer. Nothing was booked.</p>
+            <p>{failure === 'busy' ? 'Swiggy limits how often you can ask, and you have reached it.' : "Swiggy didn't answer."} Nothing was booked.{failure === 'busy' && ' Wait a minute, then try again.'}</p>
             <button onClick={() => retry.current()} className={ACTION}>Try again</button>
           </div>
         )}

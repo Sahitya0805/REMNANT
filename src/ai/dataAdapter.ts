@@ -1,6 +1,8 @@
 import type { OrderCategory, OrderMemory } from '../types/memory';
 import type { PastChoice } from '../types/relive';
+import { ask, SignedOutError } from '../utils/ask';
 import { titleFor } from '../utils/heading';
+import { forgetAddresses } from './relive';
 import { NOT_RECORDED } from './semanticSearch';
 
 /** One order as returned by /api/orders (see api/_lib/swiggyOrders.ts). */
@@ -68,17 +70,15 @@ export function toMemory(order: LiveOrder): OrderMemory {
 
 export async function fetchSwiggyMemories(): Promise<SyncResult> {
   try {
-    const response = await fetch('/api/orders');
-    if (response.status === 401) return { state: 'signed_out' };
-    if (!response.ok) return { state: 'error' };
-    const { orders, unavailable } = await response.json() as { orders: LiveOrder[]; unavailable: string[] };
+    const { orders, unavailable } = await ask<{ orders: LiveOrder[]; unavailable: string[] }>('/api/orders', { canRepeat: true });
     const memories = orders.map(toMemory).sort((a, b) => `${b.date} ${b.time}`.localeCompare(`${a.date} ${a.time}`));
     return { state: 'live', memories, unavailable };
-  } catch {
-    return { state: 'error' };
+  } catch (error) {
+    return { state: error instanceof SignedOutError ? 'signed_out' : 'error' };
   }
 }
 
 export async function logoutOfSwiggy(): Promise<void> {
+  forgetAddresses();
   await fetch('/api/auth/logout', { method: 'POST' }).catch(() => undefined);
 }

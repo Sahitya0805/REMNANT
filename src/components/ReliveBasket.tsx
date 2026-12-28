@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Minus, Plus } from 'lucide-react';
 import type { AddressOption, Basket, Bill, PaymentChoice, PaymentRef, PlaceResult } from '../types/relive';
-import { SignedOutError, type ReliveSteps } from '../ai/relive';
+import type { ReliveSteps } from '../ai/relive';
+import { SignedOutError } from '../utils/ask';
 import { OrderTracker } from './OrderTracker';
 import { PoweredBy } from './PoweredBy';
 

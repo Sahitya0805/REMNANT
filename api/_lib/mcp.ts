@@ -14,6 +14,32 @@ export class SwiggyToolError extends Error {
   }
 }
 
+/** Swiggy allows each person only so many requests at a time, and turned this one away before doing anything with it. */
+export class SwiggyBusyError extends Error {
+  /** How long Swiggy asked to be left alone, if it said. */
+  readonly seconds?: number;
+  constructor(seconds?: number) {
+    super('Swiggy is limiting requests');
+    this.seconds = seconds;
+  }
+}
+
+/** Asking twice for these could order or book twice, so they get one try whatever the answer. */
+const ONE_TRY = new Set(['place_food_order', 'checkout', 'confirm_order', 'book_table']);
+/** How long one visit to a Swiggy server may spend waiting for the limit to pass. */
+const PATIENCE_S = 20;
+const BREAKS_S = [2, 5, 10];
+
+/** Fetches like usual, with fewer requests against Swiggy's limit and a clear error when it is reached. */
+const politeFetch = async (url: string | URL, init?: RequestInit): Promise<Response> => {
+  // This stream is for messages the server starts itself. Swiggy sends none, and a server may refuse it.
+  if ((init?.method ?? 'GET') === 'GET') return new Response(null, { status: 405 });
+  const response = await fetch(url, init);
+  if (response.status !== 429) return response;
+  await response.body?.cancel();
+  throw new SwiggyBusyError(Number(response.headers.get('retry-after')) || undefined);
+};
+
 export type ToolCall = (name: string, args: Record<string, unknown>, timeout?: number) => Promise<Record<string, any>>;
 
 interface ToolResult {
@@ -58,17 +84,38 @@ export async function withServer<T>(
   token: string,
   run: (call: ToolCall) => Promise<T>,
   calls?: ToolCallRecord[],
+  patience = PATIENCE_S,
 ): Promise<T> {
-  const client = new Client({ name: 'remnant', version: '1.0.0' });
-  const transport = new StreamableHTTPClientTransport(new URL(`${process.env.SWIGGY_MCP_BASE ?? SWIGGY_BASE}/${server}`), {
-    requestInit: { headers: { Authorization: `Bearer ${token}` } },
-  });
+  let waited = 0;
+  /** Waits out Swiggy's limit, as long as it is short. */
+  const patiently = async <R>(work: () => Promise<R>): Promise<R> => {
+    for (let tries = 0; ; tries++) {
+      try {
+        return await work();
+      } catch (error) {
+        const seconds = error instanceof SwiggyBusyError ? error.seconds ?? BREAKS_S[tries] : undefined;
+        if (seconds === undefined || waited + seconds > patience) throw error;
+        waited += seconds;
+        await new Promise(resolve => { setTimeout(resolve, seconds * 1000); });
+      }
+    }
+  };
+  const connect = async () => {
+    const client = new Client({ name: 'remnant', version: '1.0.0' });
+    await client.connect(new StreamableHTTPClientTransport(new URL(`${process.env.SWIGGY_MCP_BASE ?? SWIGGY_BASE}/${server}`), {
+      fetch: politeFetch,
+      requestInit: { headers: { Authorization: `Bearer ${token}` } },
+    }), { timeout: 15_000 });
+    return client;
+  };
+  let client: Client | undefined;
   try {
-    await client.connect(transport, { timeout: 15_000 });
+    const connected = client = await patiently(connect);
     return await run(async (name, args, timeout = 15_000) => {
       const started = Date.now();
       try {
-        const result = await client.callTool({ name, arguments: args }, undefined, { timeout });
+        const ask = () => connected.callTool({ name, arguments: args }, undefined, { timeout });
+        const result = await (ONE_TRY.has(name) ? ask() : patiently(ask));
         return readResult(name, result as ToolResult);
       } finally {
         calls?.push({ server, tool: name, ms: Date.now() - started });
@@ -77,6 +124,6 @@ export async function withServer<T>(
   } catch (error) {
     throw isAuthError(error) ? new SwiggyAuthError('Swiggy session expired') : error;
   } finally {
-    await client.close().catch(() => undefined);
+    await client?.close().catch(() => undefined);
   }
 }

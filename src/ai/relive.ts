@@ -1,7 +1,6 @@
 import type { OrderMemory } from '../types/memory';
 import type { AddressOption, Basket, CartResult, PaymentChoice, PaymentRef, PaymentResult, PlaceResult, RelivePlan, Remix, TrackResult, WantedMeal } from '../types/relive';
-
-export class SignedOutError extends Error {}
+import { ask } from '../utils/ask';
 
 export interface PlaceOptions {
   addressId: string;
@@ -21,15 +20,20 @@ export interface ReliveSteps {
   track(orderId: string): Promise<TrackResult>;
 }
 
-async function ask<T>(body: Record<string, unknown>): Promise<T> {
-  const response = await fetch('/api/relive', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-  if (response.status === 401) throw new SignedOutError('Signed out of Swiggy');
-  if (!response.ok) throw new Error(`Relive ${String(body.step)} failed (${response.status})`);
-  return await response.json() as T;
+/** Swiggy asks apps to look addresses up once, not every time. A new one shows up after this long. */
+const ADDRESSES_FOR_MS = 10 * 60_000;
+let known: { at: number; answer: ReturnType<ReliveSteps['addresses']> } | null = null;
+
+export const forgetAddresses = () => { known = null; };
+
+const send = <T>(body: Record<string, unknown>, canRepeat = false) => ask<T>('/api/relive', { body, canRepeat });
+
+function addresses(): ReturnType<ReliveSteps['addresses']> {
+  if (known && Date.now() - known.at < ADDRESSES_FOR_MS) return known.answer;
+  const answer: ReturnType<ReliveSteps['addresses']> = send({ step: 'addresses' }, true);
+  known = { at: Date.now(), answer };
+  answer.then(({ addresses: found }) => { if (!found.length) forgetAddresses(); }, forgetAddresses);
+  return answer;
 }
 
 const toMeal = (memory: OrderMemory, { vegOnly, times = 1 }: Remix): WantedMeal => ({
@@ -41,10 +45,10 @@ const toMeal = (memory: OrderMemory, { vegOnly, times = 1 }: Remix): WantedMeal 
 });
 
 export const liveRelive: ReliveSteps = {
-  addresses: () => ask({ step: 'addresses' }),
-  plan: (addressId, memory, remix) => ask({ step: 'plan', addressId, meal: toMeal(memory, remix) }),
-  cart: (addressId, basket, replace, filled) => ask({ step: 'cart', addressId, basket, replace, filled }),
-  place: options => ask({ step: 'place', ...options }),
-  payment: (ref, finish) => ask({ step: 'payment', ref, finish }),
-  track: orderId => ask({ step: 'track', orderId }),
+  addresses,
+  plan: (addressId, memory, remix) => send({ step: 'plan', addressId, meal: toMeal(memory, remix) }, true),
+  cart: (addressId, basket, replace, filled) => send({ step: 'cart', addressId, basket, replace, filled }),
+  place: options => send({ step: 'place', ...options }),
+  payment: (ref, finish) => send({ step: 'payment', ref, finish }),
+  track: orderId => send({ step: 'track', orderId }),
 };

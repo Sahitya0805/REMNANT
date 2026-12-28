@@ -1,7 +1,7 @@
 import type { PhotoOrder } from '../../src/types/photo.js';
 import { exactTotal, photoUrl, plainName } from './items.js';
 import { likeness, sameName } from './match.js';
-import { isAuthError, SwiggyAuthError, withServer, type ToolCall } from './mcp.js';
+import { isAuthError, SwiggyAuthError, SwiggyBusyError, withServer, type ToolCall } from './mcp.js';
 
 type Data = Record<string, any>;
 
@@ -14,12 +14,12 @@ const BUDGET_MS = 40_000;
 const isSameDish = (a: string, b: string) =>
   sameName(plainName(a), plainName(b)) || (likeness(plainName(a), plainName(b)) === 1 && likeness(plainName(b), plainName(a)) === 1);
 
-/** Leaves one lookup empty instead of losing them all, unless the login has expired. */
+/** Leaves one lookup empty instead of losing them all, unless the login has expired or Swiggy wants a break. */
 async function rowsFrom(call: ToolCall, tool: string, args: Data, pick: (result: Data) => Data[] | undefined): Promise<Data[]> {
   try {
     return pick(await call(tool, args)) ?? [];
   } catch (error) {
-    if (isAuthError(error)) throw error;
+    if (isAuthError(error) || error instanceof SwiggyBusyError) throw error;
     console.error(`${tool} for a photo failed:`, (error as Error).message);
     return [];
   }
@@ -62,8 +62,11 @@ async function instamartPhotos(call: ToolCall, order: PhotoOrder, addresses: () 
   return photos;
 }
 
-/** Swiggy's own photos of what was in each order, in the same order as the items. Read-only. */
-export async function findPhotos(token: string, orders: PhotoOrder[]): Promise<{ photos: Record<string, (string | null)[]>; totals: Record<string, number> }> {
+/**
+ * Swiggy's own photos of what was in each order, in the same order as the items. Read-only.
+ * Photos can wait, so at Swiggy's limit this stops at once and leaves the rest for later.
+ */
+export async function findPhotos(token: string, orders: PhotoOrder[]): Promise<{ photos: Record<string, (string | null)[]>; totals: Record<string, number>; isBusy: boolean }> {
   const started = Date.now();
   const isLate = () => Date.now() - started > BUDGET_MS;
   const photos: Record<string, (string | null)[]> = {};
@@ -79,11 +82,12 @@ export async function findPhotos(token: string, orders: PhotoOrder[]): Promise<{
           if (isLate()) return;
           photos[order.id] = await find(call, order, addresses, isLate, total => { totals[order.id] = total; });
         }
-      });
+      }, undefined, 0);
     } catch (error) {
       if (error instanceof SwiggyAuthError) throw error;
+      if (error instanceof SwiggyBusyError) return { photos, totals, isBusy: true };
       console.error(`${server} photos failed:`, (error as Error).message);
     }
   }
-  return { photos, totals };
+  return { photos, totals, isBusy: false };
 }
