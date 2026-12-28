@@ -1,6 +1,6 @@
 import type { OrderCategory, OrderMemory } from '../types/memory';
 import type { PastChoice } from '../types/relive';
-import { ask, BusyError, SignedOutError } from '../utils/ask';
+import { ask, BusyError, SignedOutError, SwiggyDownError } from '../utils/ask';
 import { titleFor } from '../utils/heading';
 import { forgetAddresses } from './relive';
 import { NOT_RECORDED } from './semanticSearch';
@@ -21,7 +21,7 @@ export interface LiveOrder {
 export type SyncResult =
   | { state: 'live'; memories: OrderMemory[]; unavailable: string[] }
   | { state: 'signed_out' }
-  | { state: 'error'; isBusy: boolean };
+  | { state: 'error'; isBusy: boolean; reason?: string };
 
 function parseOrderedAt(value: string): Date | null {
   const epoch = /^\d{10,13}$/.test(value) ? Number(value) * (value.length === 10 ? 1000 : 1) : NaN;
@@ -74,7 +74,7 @@ export async function fetchSwiggyMemories(): Promise<SyncResult> {
     const memories = orders.map(toMemory).sort((a, b) => `${b.date} ${b.time}`.localeCompare(`${a.date} ${a.time}`));
     return { state: 'live', memories, unavailable };
   } catch (error) {
-    return error instanceof SignedOutError ? { state: 'signed_out' } : { state: 'error', isBusy: error instanceof BusyError };
+    return error instanceof SignedOutError ? { state: 'signed_out' } : { state: 'error', isBusy: error instanceof BusyError, reason: error instanceof SwiggyDownError ? error.reason : undefined };
   }
 }
 

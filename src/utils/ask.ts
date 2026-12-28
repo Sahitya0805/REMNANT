@@ -3,6 +3,19 @@ import { useSyncExternalStore } from 'react';
 export class SignedOutError extends Error {}
 /** Swiggy limits how often one person's account can ask, and wants a pause. Nothing was done. */
 export class BusyError extends Error {}
+/** Swiggy failed, with whatever it said about why. */
+export class SwiggyDownError extends Error {
+  readonly reason?: string;
+  constructor(reason?: string) {
+    super('Swiggy did not answer');
+    this.reason = reason;
+  }
+}
+
+async function readReason(response: Response): Promise<string | undefined> {
+  const { status, detail } = await response.json().catch(() => ({})) as { status?: number; detail?: string };
+  return detail ?? (status ? `error ${status}` : undefined);
+}
 
 /** How long to wait before each new try, in seconds, when Swiggy doesn't say. */
 const BREAKS = [6, 12, 20];
@@ -51,7 +64,7 @@ export async function ask<T>(url: string, { body, canRepeat = false }: AskOption
 
     if (response instanceof Error || response.status >= 500) {
       // A long wait that ended in nothing would most likely do so again.
-      if (!canRepeat || drops > 0 || !navigator.onLine || Date.now() - started > 15_000) throw response instanceof Error ? response : new Error(`${url} failed (${response.status})`);
+      if (!canRepeat || drops > 0 || !navigator.onLine || Date.now() - started > 15_000) throw response instanceof Error ? response : new SwiggyDownError(await readReason(response));
       drops += 1;
       await pause(1);
       continue;

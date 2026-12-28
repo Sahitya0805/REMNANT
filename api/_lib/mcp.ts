@@ -40,6 +40,12 @@ const politeFetch = async (url: string | URL, init?: RequestInit): Promise<Respo
   throw new SwiggyBusyError(Number(response.headers.get('retry-after')) || undefined);
 };
 
+/** The limit can also arrive as an ordinary error with words in it. */
+const isLimit = (error: unknown) => {
+  const { message, detail } = error as { message?: string; detail?: string };
+  return /too many requests|rate.?limit/i.test(`${message} ${detail ?? ''}`);
+};
+
 export type ToolCall = (name: string, args: Record<string, unknown>, timeout?: number) => Promise<Record<string, any>>;
 
 interface ToolResult {
@@ -49,7 +55,9 @@ interface ToolResult {
 }
 
 export const isAuthError = (error: unknown) => {
-  const { code, message } = error as { code?: unknown; message?: string };
+  const { code, message, detail } = error as { code?: unknown; message?: string; detail?: string };
+  // Swiggy also says it in words, inside an answer that otherwise looks fine.
+  if (/\b(unauthori[sz]ed|unauthenticated|invalid_token|session (has |is )?(expired|invalid|revoked))\b/i.test(detail ?? '')) return true;
   return code === 401 || code === 419 || code === -32001 && !/timed out/i.test(message ?? '') || /\b401\b|invalid_token/.test(message ?? '');
 };
 
@@ -93,8 +101,9 @@ export async function withServer<T>(
       try {
         return await work();
       } catch (error) {
-        const seconds = error instanceof SwiggyBusyError ? error.seconds ?? BREAKS_S[tries] : undefined;
-        if (seconds === undefined || waited + seconds > patience) throw error;
+        const busy = error instanceof SwiggyBusyError ? error : isLimit(error) ? new SwiggyBusyError() : undefined;
+        const seconds = busy && (busy.seconds ?? BREAKS_S[tries]);
+        if (seconds === undefined || waited + seconds > patience) throw busy ?? error;
         waited += seconds;
         await new Promise(resolve => { setTimeout(resolve, seconds * 1000); });
       }
@@ -114,9 +123,8 @@ export async function withServer<T>(
     return await run(async (name, args, timeout = 15_000) => {
       const started = Date.now();
       try {
-        const ask = () => connected.callTool({ name, arguments: args }, undefined, { timeout });
-        const result = await (ONE_TRY.has(name) ? ask() : patiently(ask));
-        return readResult(name, result as ToolResult);
+        const ask = async () => readResult(name, await connected.callTool({ name, arguments: args }, undefined, { timeout }) as ToolResult);
+        return await (ONE_TRY.has(name) ? ask() : patiently(ask));
       } finally {
         calls?.push({ server, tool: name, ms: Date.now() - started });
       }

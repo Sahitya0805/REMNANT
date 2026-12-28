@@ -1,4 +1,4 @@
-import { SwiggyAuthError, SwiggyBusyError } from './mcp.js';
+import { SwiggyAuthError, SwiggyBusyError, SwiggyToolError } from './mcp.js';
 import { clearTokenCookies, json, readAccessToken, readRefreshToken, requestTokens, tokenCookies } from './oauth.js';
 
 /** Swiggy can turn away an old login with something other than "unauthorized". A new token settles it either way. */
@@ -7,8 +7,11 @@ const isTurnedAway = (error: unknown) => {
   return typeof code === 'number' && code >= 400 && code < 500 && code !== 429;
 };
 
-/** Runs `work` with the user's token, refreshing it once if it has expired, and answers with the result as JSON. */
-export async function respondWithToken(request: Request, label: string, work: (token: string) => Promise<unknown>): Promise<Response> {
+/**
+ * Runs `work` with the user's token, refreshing it once if it has expired, and answers with the result as JSON.
+ * With `renewAnyway`, a new token is also tried after a failure that doesn't name the login. Only for reads.
+ */
+export async function respondWithToken(request: Request, label: string, work: (token: string) => Promise<unknown>, renewAnyway = false): Promise<Response> {
   let token = readAccessToken(request);
   const refreshToken = readRefreshToken(request);
   let cookies: string[] = [];
@@ -35,7 +38,7 @@ export async function respondWithToken(request: Request, label: string, work: (t
     try {
       return json(await work(token), 200, cookies);
     } catch (error) {
-      const isRefused = error instanceof SwiggyAuthError || (refreshToken && isTurnedAway(error));
+      const isRefused = error instanceof SwiggyAuthError || (refreshToken && !(error instanceof SwiggyBusyError) && (renewAnyway || isTurnedAway(error)));
       if (!isRefused || cookies.length) throw error;
       return json(await work(await refresh()), 200, cookies);
     }
@@ -46,8 +49,12 @@ export async function respondWithToken(request: Request, label: string, work: (t
       return json({ error: 'busy', seconds: (error as SwiggyBusyError).seconds }, 429, cookies);
     }
     console.error(`${label} failed:`, (error as Error).message);
-    // The number tells a blocked request from a broken one. Swiggy's words stay in the log.
+    // Swiggy's code and its own words, so the person can see what is wrong.
     const { code, status = code } = error as { code?: unknown; status?: unknown };
-    return json({ error: 'swiggy_unavailable', status: typeof status === 'number' ? status : undefined }, 502, cookies);
+    return json({
+      error: 'swiggy_unavailable',
+      status: typeof status === 'number' ? status : undefined,
+      detail: error instanceof SwiggyToolError ? error.detail : undefined,
+    }, 502, cookies);
   }
 }

@@ -55,6 +55,7 @@ function takeLoginProblem(): string | null {
 
 export function App() {
   const [session, setSession] = useState<Session>('loading');
+  const [swiggyReason, setSwiggyReason] = useState<string>();
   const [loginProblem, setLoginProblem] = useState<string | null>(takeLoginProblem);
   const [swiggyMemories, setSwiggyMemories] = useState<OrderMemory[]>([]);
   const [unavailable, setUnavailable] = useState<string[]>([]);
@@ -118,6 +119,7 @@ export function App() {
   /** Loads live orders. If Swiggy can't give them, says why and leaves any loaded orders in place. */
   const syncSwiggy = useCallback(async (): Promise<'done' | 'busy' | 'sync_error'> => {
     const result = await fetchSwiggyMemories();
+    setSwiggyReason(result.state === 'error' ? result.reason : undefined);
     if (result.state === 'error') return result.isBusy ? 'busy' : 'sync_error';
     if (result.state === 'signed_out') {
       setSwiggyMemories([]);
@@ -360,6 +362,7 @@ export function App() {
         <SwiggyLoginGate
           loading={session === 'loading'}
           problem={loginProblem}
+          reason={swiggyReason}
           onRetry={openArchive}
           onExploreSample={() => setSession('sample')}
         />

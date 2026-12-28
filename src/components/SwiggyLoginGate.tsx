@@ -14,11 +14,13 @@ const LOGIN_MESSAGES: Record<string, string> = {
 interface SwiggyLoginGateProps {
   loading: boolean;
   problem: string | null;
+  /** What Swiggy said about the problem. */
+  reason?: string;
   onRetry: () => void;
   onExploreSample: () => void;
 }
 
-export const SwiggyLoginGate: React.FC<SwiggyLoginGateProps> = ({ loading, problem, onRetry, onExploreSample }) => {
+export const SwiggyLoginGate: React.FC<SwiggyLoginGateProps> = ({ loading, problem, reason, onRetry, onExploreSample }) => {
   const isWaiting = useIsWaitingForSwiggy();
   const isLoggedIn = !loading && (problem === 'sync_error' || problem === 'busy');
   return (
@@ -26,7 +28,7 @@ export const SwiggyLoginGate: React.FC<SwiggyLoginGateProps> = ({ loading, probl
       <p className="bar is-over-dish"><span className="font-semibold">Remnant</span></p>
       <div className="login-words">
         <h1>{isLoggedIn ? "You're logged in" : 'Have the meals you remember again'}</h1>
-        {!loading && problem && <p role="alert" className="login-problem">{LOGIN_MESSAGES[problem] ?? LOGIN_MESSAGES.failed}</p>}
+        {!loading && problem && <p role="alert" className="login-problem">{LOGIN_MESSAGES[problem] ?? LOGIN_MESSAGES.failed}{problem === 'sync_error' && reason && ` Swiggy said: ${reason}.`}</p>}
         {!loading && !problem && (
           <p>You log in on Swiggy's own page. Remnant shows your recent orders and keeps only the ones you save, in this browser.</p>
         )}

@@ -130,18 +130,18 @@ const fetchInstamart = (token: string) => withServer('im', token, async call => 
 export async function fetchLiveOrders(token: string): Promise<{ orders: LiveOrder[]; unavailable: string[] }> {
   const orders: LiveOrder[] = [];
   const unavailable: string[] = [];
-  let busy: SwiggyBusyError | undefined;
+  let problem: unknown;
   // One server at a time, as Swiggy's rate-limit guidance asks.
   for (const [name, load] of [['Food', fetchFood], ['Instamart', fetchInstamart]] as const) {
     try {
       orders.push(...await load(token));
     } catch (error) {
       if (error instanceof SwiggyAuthError) throw error;
-      if (error instanceof SwiggyBusyError) busy = error;
+      if (!(problem instanceof SwiggyBusyError)) problem = error;
       console.error(`${name} orders failed:`, (error as Error).message);
       unavailable.push(name);
     }
   }
-  if (unavailable.length === 2) throw busy ?? new Error('No Swiggy server returned orders');
+  if (unavailable.length === 2) throw problem;
   return { orders, unavailable };
 }
