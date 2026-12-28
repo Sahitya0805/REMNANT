@@ -1,6 +1,12 @@
 import { SwiggyAuthError, SwiggyBusyError } from './mcp.js';
 import { clearTokenCookies, json, readAccessToken, readRefreshToken, requestTokens, tokenCookies } from './oauth.js';
 
+/** Swiggy can turn away an old login with something other than "unauthorized". A new token settles it either way. */
+const isTurnedAway = (error: unknown) => {
+  const { code } = error as { code?: unknown };
+  return typeof code === 'number' && code >= 400 && code < 500 && code !== 429;
+};
+
 /** Runs `work` with the user's token, refreshing it once if it has expired, and answers with the result as JSON. */
 export async function respondWithToken(request: Request, label: string, work: (token: string) => Promise<unknown>): Promise<Response> {
   let token = readAccessToken(request);
@@ -29,7 +35,8 @@ export async function respondWithToken(request: Request, label: string, work: (t
     try {
       return json(await work(token), 200, cookies);
     } catch (error) {
-      if (!(error instanceof SwiggyAuthError) || cookies.length) throw error;
+      const isRefused = error instanceof SwiggyAuthError || (refreshToken && isTurnedAway(error));
+      if (!isRefused || cookies.length) throw error;
       return json(await work(await refresh()), 200, cookies);
     }
   } catch (error) {

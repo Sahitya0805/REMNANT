@@ -115,21 +115,21 @@ export function App() {
 
   const stageItems = memories.map((memory): StageItem => ({ dish: dishFor(memory), ...photosOf(memory), isWaiting: isWaiting(memory.id) }));
 
-  /** Loads live orders. Returns false if Swiggy couldn't be reached, leaving any loaded orders in place. */
-  const syncSwiggy = useCallback(async (): Promise<boolean> => {
+  /** Loads live orders. If Swiggy can't give them, says why and leaves any loaded orders in place. */
+  const syncSwiggy = useCallback(async (): Promise<'done' | 'busy' | 'sync_error'> => {
     const result = await fetchSwiggyMemories();
-    if (result.state === 'error') return false;
+    if (result.state === 'error') return result.isBusy ? 'busy' : 'sync_error';
     if (result.state === 'signed_out') {
       setSwiggyMemories([]);
       setSession('signed_out');
-      return true;
+      return 'done';
     }
     setSwiggyMemories(result.memories);
     setUnavailable(result.unavailable);
     setIsAway(false);
     setLoginProblem(null);
     setSession('live');
-    return true;
+    return 'done';
   }, []);
 
   const openArchive = useCallback(async () => {
@@ -137,14 +137,15 @@ export function App() {
     // Without storage (some private windows) the app still works, just with nothing saved.
     const saved = await SavedOrders.all().catch(() => []);
     setSavedOrders(saved);
-    if (!(await syncSwiggy())) {
+    const outcome = await syncSwiggy();
+    if (outcome !== 'done') {
       // Without internet, or while Swiggy is down, what was saved here can still be looked at.
       if (saved.length || StorageUtils.getCustomMemories().length) {
         setIsAway(true);
         setSession('live');
         return;
       }
-      setLoginProblem('sync_error');
+      setLoginProblem(outcome);
       setSession('signed_out');
     }
   }, [syncSwiggy]);
@@ -265,7 +266,7 @@ export function App() {
 
   const handleRefresh = async () => {
     setRefresh('busy');
-    const isDone = await syncSwiggy();
+    const isDone = await syncSwiggy() === 'done';
     setRefresh(isDone ? 'idle' : 'failed');
     if (isDone) goTo('home');
   };
