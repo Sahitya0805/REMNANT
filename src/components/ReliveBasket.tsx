@@ -37,6 +37,11 @@ const SECONDARY = 'link';
 
 /** Stays at the bottom of the screen while this order is being read. */
 const BOTTOM_BAR = 'order-bottom';
+const HOW_IT_PAYS: Partial<Record<PaymentChoice['kind'], string>> = {
+  upi: 'Pay in the app before the order is placed',
+  qr: 'Any UPI app can scan it',
+  wallet: 'Taken from your balance',
+};
 
 /** The square mark that Indian food labels use. */
 const VegMark: React.FC<{ isVeg?: boolean }> = ({ isVeg }) => {
@@ -219,7 +224,8 @@ export const ReliveBasket: React.FC<ReliveBasketProps> = ({ basket, startAt, bud
             })}
           </ul>
           {problem && <p role="alert" className="text-base text-[var(--problem)]">{problem}</p>}
-          <div className={BOTTOM_BAR}>
+          {/* Only the order being placed keeps its button in view. */}
+          <div className={isWaiting ? 'mt-4' : BOTTOM_BAR}>
           <button onClick={() => void makeBill(false)} disabled={isWaiting || chosen.lines.length === 0} className={PRIMARY}>See the bill</button>
           <p className="text-base text-[var(--text-secondary)]">
             {isWaiting ? 'Finish the other order first.' : isPractice ? 'This is practice, so no cart is used.' : `This fills your ${service} cart. It doesn't place an order.`}
@@ -280,9 +286,10 @@ export const ReliveBasket: React.FC<ReliveBasketProps> = ({ basket, startAt, bud
                 {stage.payments.map(choice => (
                   <label key={`${choice.kind}-${choice.id}`} className="flex items-center gap-3 py-2 cursor-pointer">
                     <input type="radio" name={`payment-${basket.server}`} checked={paymentId === choice.id} onChange={() => setPaymentId(choice.id)} className="w-5 h-5 accent-[var(--accent-color)]" />
-                    {choice.label}
+                    <span>{choice.label}<span className="block text-base text-[var(--text-secondary)]">{HOW_IT_PAYS[choice.kind]}</span></span>
                   </label>
                 ))}
+                {isPractice && <p className="text-base text-[var(--text-secondary)]">On a real order, Swiggy decides which of these you see.</p>}
               </fieldset>
               <div className={BOTTOM_BAR}>
                 <button onClick={() => void place(stage.bill, stage.payments, false)} disabled={!paymentId} className={PRIMARY}>

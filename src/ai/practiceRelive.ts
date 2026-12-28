@@ -1,8 +1,13 @@
 import type { Basket, BasketLine, Bill, PaymentChoice } from '../types/relive';
 import type { ReliveSteps } from './relive';
 
+/** The kinds of payment Swiggy can offer. On a real order, Swiggy decides which of them appear. */
 const PAYMENTS: PaymentChoice[] = [
-  { id: 'practice-upi', label: 'Google Pay', kind: 'upi' },
+  { id: 'practice-gpay', label: 'Google Pay', kind: 'upi' },
+  { id: 'practice-phonepe', label: 'PhonePe', kind: 'upi' },
+  { id: 'practice-paytm', label: 'Paytm', kind: 'upi' },
+  { id: 'practice-qr', label: 'Scan a UPI QR code', kind: 'qr' },
+  { id: 'SwiggyPay', label: 'Swiggy Money', kind: 'wallet' },
   { id: 'Cash', label: 'Pay on delivery', kind: 'cash' },
 ];
 const MEAT = /chicken|mutton|egg|fish|prawn|pork|chashu|pepperoni|lamb|beef/i;

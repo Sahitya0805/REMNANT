@@ -233,8 +233,10 @@ function toBill(server: ReliveServer, cart: Data): Bill {
 
 export function toPayments(options: Data): PaymentChoice[] {
   const choices: PaymentChoice[] = [];
-  for (const method of (options.platforms?.mobile?.methods ?? []) as Data[]) {
-    if (method.enabled !== false) choices.push({ id: String(method.id), label: String(method.displayName ?? 'UPI app'), kind: 'upi' });
+  // Swiggy lists its UPI apps in one place or both.
+  const others = ((options.allMethods ?? []) as Data[]).filter(method => method.kind === 'intent' && /^upi$/i.test(String(method.groupName)));
+  for (const method of [...(options.platforms?.mobile?.methods ?? []) as Data[], ...others]) {
+    if (method.id && method.enabled !== false && !choices.some(choice => choice.id === String(method.id))) choices.push({ id: String(method.id), label: String(method.displayName ?? 'UPI app'), kind: 'upi' });
   }
   const qr = ((options.platforms?.desktop?.methods ?? []) as Data[]).find(method => /^(paywithqr|pay_with_qr|qr)$/i.test(String(method.id)) && method.enabled !== false);
   if (qr) choices.push({ id: String(qr.id), label: 'Scan a UPI QR code', kind: 'qr' });
