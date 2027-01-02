@@ -8,7 +8,7 @@ export const AboutView: React.FC<{ isLive: boolean }> = ({ isLive }) => (
     <dl className="facts">
       <div><dt>What it reads</dt><dd>Your 15 latest Food orders and the last 15 days of Instamart, after you log in on Swiggy's own page.</dd></div>
       <div><dt>What it keeps</dt><dd>Only the orders you choose to save, with your notes and photos, in this browser.</dd></div>
-      <div><dt>When it orders</dt><dd>Only after you see the bill, choose how to pay and confirm. It fills in what the restaurant no longer has.</dd></div>
+      <div><dt>When it orders</dt><dd>Only after you see the bill, choose how to pay and confirm. It never swaps a dish for another: if yours isn't available, you can pick from the restaurant's menu.</dd></div>
       <div><dt>What you can ask</dt><dd>"Mom's birthday cake, but veg, under ₹900." Type it or say it.</dd></div>
       <div><dt>Without internet</dt><dd>Add Remnant to your home screen, and the meals you saved open even when you are offline.</dd></div>
       <div><dt>Birthday candles</dt><dd>When you blow them out, your microphone is only listened to on your device. Nothing is kept or sent.</dd></div>

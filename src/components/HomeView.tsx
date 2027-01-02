@@ -5,6 +5,7 @@ import type { OrderMemory } from '../types/memory';
 import { photosOf } from '../utils/photo';
 import { BlowButton } from './BlowButton';
 import { headingFor } from '../utils/heading';
+import { dayAndTime, howLongAgo, timesHad, timesInWords } from '../utils/recall';
 import { downloadReminder, nextOccasion, repeatsOnDate, type Upcoming } from '../utils/occasions';
 
 /** Past this many letters a title is set smaller. */
@@ -42,6 +43,7 @@ const yearsSince = ({ memory, date }: Upcoming) => {
 export const HomeView: React.FC<HomeViewProps> = ({ memories, current, keptIds, isSample, isCovered, onShow, onOpen, onRelive, onBlow }) => {
   const index = memories.indexOf(current);
   const { title, line } = headingFor(current);
+  const times = timesHad(memories, current);
   const upcoming = nextOccasion(memories);
   const isNext = upcoming?.memory === current;
 
@@ -79,6 +81,9 @@ export const HomeView: React.FC<HomeViewProps> = ({ memories, current, keptIds, 
           ))}
         </h1>
         <p>{line}</p>
+        <p className="home-recall">
+          {current.notes ? `“${current.notes}”` : [howLongAgo(current), times > 1 ? `had it ${timesInWords(times)}` : dayAndTime(current)].filter(Boolean).join(', ')}
+        </p>
         <div className="home-links">
           <button onClick={() => onOpen(current)} className="link">{keptIds.has(current.id) ? 'See the memory' : 'Save this memory'}</button>
           {!photosOf(current).photo && dishFor(current) === 'cake' && <BlowButton key={current.id} onBlow={onBlow} />}

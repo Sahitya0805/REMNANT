@@ -62,6 +62,8 @@ export interface BasketLine {
   options: string[];
   /** Same dish, with the same size and extras as last time. */
   same: boolean;
+  /** Chosen from the menu just now, and not part of the memory. */
+  isPicked?: boolean;
   cart: CartItem;
 }
 
@@ -70,7 +72,6 @@ export interface Basket {
   store: string;
   storeId?: string;
   detail?: string;
-  isOriginalStore: boolean;
   lines: BasketLine[];
 }
 
@@ -81,10 +82,23 @@ export interface ToolCallRecord {
 }
 
 export interface RelivePlan {
-  original: { store: string; state: 'open' | 'closed' | 'not_found'; opensAt?: string };
+  original: { store: string; storeId?: string; detail?: string; state: 'open' | 'closed' | 'not_found'; opensAt?: string };
   baskets: Basket[];
   missing: string[];
   calls: ToolCallRecord[];
+}
+
+export interface MenuItem {
+  id: string;
+  name: string;
+  price?: number;
+  isVeg?: boolean;
+  isAvailable: boolean;
+}
+
+export interface MenuPage {
+  sections: { title: string; items: MenuItem[] }[];
+  hasMore: boolean;
 }
 
 export interface Bill {

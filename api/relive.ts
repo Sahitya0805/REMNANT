@@ -1,6 +1,6 @@
 import type { Basket, PaymentChoice, PaymentRef, WantedMeal } from '../src/types/relive.js';
 import { json } from './_lib/oauth.js';
-import { checkPayment, fillCart, listAddresses, MAX_ITEMS, placeOrder, planRelive, trackOrder } from './_lib/relive.js';
+import { checkPayment, fillCart, findItems, listAddresses, MAX_ITEMS, placeOrder, planRelive, readMenu, trackOrder } from './_lib/relive.js';
 import { respondWithToken } from './_lib/session.js';
 
 export const maxDuration = 90;
@@ -39,6 +39,13 @@ function workFor(body: Body): ((token: string) => Promise<unknown>) | null {
   if (step === 'plan') {
     const { meal } = body;
     return isMeal(meal) ? token => planRelive(token, addressId, meal) : null;
+  }
+  const { storeId, query, itemId } = body;
+  if (step === 'menu') return isText(storeId) && isCount(body.page) ? token => readMenu(token, addressId, storeId, body.page) : null;
+  if (step === 'find') {
+    return isText(query) && (storeId === undefined || isText(storeId)) && (itemId === undefined || isText(itemId))
+      ? async token => ({ lines: await findItems(token, { addressId, storeId, query, itemId }) })
+      : null;
   }
   if (!isBasket(basket)) return null;
   if (step === 'cart') return token => fillCart(token, addressId, basket, body.replace === true, isBasket(body.filled) ? body.filled.lines.map(line => line.cart) : []);

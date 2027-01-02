@@ -1,6 +1,6 @@
 import type { PhotoOrder } from '../../src/types/photo.js';
 import { exactTotal, photoUrl, plainName } from './items.js';
-import { likeness, sameName } from './match.js';
+import { isSameDish } from './match.js';
 import { isAuthError, SwiggyAuthError, SwiggyBusyError, withServer, type ToolCall } from './mcp.js';
 
 type Data = Record<string, any>;
@@ -9,10 +9,6 @@ type Data = Record<string, any>;
 const ADDRESSES_TO_TRY = 3;
 /** Past this point the rest are left without a photo, to be asked for again another time. */
 const BUDGET_MS = 40_000;
-
-/** Only the same dish counts, not one that is merely close: every word both ways. */
-const isSameDish = (a: string, b: string) =>
-  sameName(plainName(a), plainName(b)) || (likeness(plainName(a), plainName(b)) === 1 && likeness(plainName(b), plainName(a)) === 1);
 
 /** Leaves one lookup empty instead of losing them all, unless the login has expired or Swiggy wants a break. */
 async function rowsFrom(call: ToolCall, tool: string, args: Data, pick: (result: Data) => Data[] | undefined): Promise<Data[]> {

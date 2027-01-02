@@ -1,5 +1,5 @@
 import type { OrderMemory } from '../types/memory';
-import type { AddressOption, Basket, CartResult, PaymentChoice, PaymentRef, PaymentResult, PlaceResult, RelivePlan, Remix, TrackResult, WantedMeal } from '../types/relive';
+import type { AddressOption, Basket, BasketLine, CartResult, MenuPage, PaymentChoice, PaymentRef, PaymentResult, PlaceResult, RelivePlan, Remix, TrackResult, WantedMeal } from '../types/relive';
 import { ask } from '../utils/ask';
 
 export interface PlaceOptions {
@@ -14,6 +14,9 @@ export interface PlaceOptions {
 export interface ReliveSteps {
   addresses(): Promise<{ addresses: AddressOption[]; suggestedId?: string }>;
   plan(addressId: string, memory: OrderMemory, remix: Remix): Promise<RelivePlan>;
+  menu(addressId: string, storeId: string, page: number): Promise<MenuPage>;
+  /** Without a store, searches Instamart. With an item's id, finds only that one. */
+  find(addressId: string, storeId: string | undefined, query: string, itemId?: string): Promise<BasketLine[]>;
   cart(addressId: string, basket: Basket, replace: boolean, filled?: Basket): Promise<CartResult>;
   place(options: PlaceOptions): Promise<PlaceResult>;
   payment(ref: PaymentRef, finish: boolean): Promise<PaymentResult>;
@@ -47,6 +50,8 @@ const toMeal = (memory: OrderMemory, { vegOnly, times = 1 }: Remix): WantedMeal 
 export const liveRelive: ReliveSteps = {
   addresses,
   plan: (addressId, memory, remix) => send({ step: 'plan', addressId, meal: toMeal(memory, remix) }, true),
+  menu: (addressId, storeId, page) => send({ step: 'menu', addressId, storeId, page }, true),
+  find: async (addressId, storeId, query, itemId) => (await send<{ lines: BasketLine[] }>({ step: 'find', addressId, storeId, query, itemId }, true)).lines,
   cart: (addressId, basket, replace, filled) => send({ step: 'cart', addressId, basket, replace, filled }),
   place: options => send({ step: 'place', ...options }),
   payment: (ref, finish) => send({ step: 'payment', ref, finish }),

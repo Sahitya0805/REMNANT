@@ -1,17 +1,15 @@
 import type {
-  AddressOption, Basket, BasketLine, Bill, CartItem, CartResult, PaymentChoice, PaymentRef, PaymentResult,
-  PlaceResult, RelivePlan, ReliveServer, ToolCallRecord, TrackResult, WantedItem, WantedMeal,
+  AddressOption, Basket, BasketLine, Bill, CartItem, CartResult, MenuItem, MenuPage, PaymentChoice, PaymentRef, PaymentResult,
+  PlaceResult, RelivePlan, ReliveServer, ToolCallRecord, TrackResult, WantedMeal,
 } from '../../src/types/relive.js';
-import { likeness, sameName, toFoodLine, toInstamartLine, withoutMeat } from './match.js';
+import { plainName } from './items.js';
+import { isInStock, sameName, toFoodLine, toInstamartLine, withoutMeat } from './match.js';
 import { SwiggyAuthError, SwiggyToolError, withServer, type ToolCall } from './mcp.js';
 
 /** Swiggy's limit on food orders placed through Builders Club apps. */
 const FOOD_LIMIT = 1000;
 /** Items looked up per order. Any beyond this are reported as missing. */
 export const MAX_ITEMS = 10;
-const OTHER_RESTAURANTS_TO_TRY = 3;
-/** Past this point the plan stops looking for stand-ins and answers with what it has. */
-const PLAN_BUDGET_MS = 35_000;
 
 type Data = Record<string, any>;
 
@@ -48,7 +46,7 @@ async function searchRows(call: ToolCall, tool: string, args: Data, key: string)
   }
 }
 
-async function findLines(call: ToolCall, addressId: string, storeId: string, items: WantedItem[], vegOnly = false): Promise<BasketLine[]> {
+async function findLines(call: ToolCall, addressId: string, storeId: string, { store, items, vegOnly = false }: WantedMeal): Promise<BasketLine[]> {
   const lines: BasketLine[] = [];
   for (const item of items) {
     const rows = await searchRows(call, 'search_menu', {
@@ -57,7 +55,7 @@ async function findLines(call: ToolCall, addressId: string, storeId: string, ite
       restaurantIdOfAddedItem: storeId,
       ...(vegOnly ? { vegFilter: 1 } : {}),
     }, 'items');
-    const line = toFoodLine(item, rows.filter(row => row.restaurant_id === undefined || String(row.restaurant_id) === storeId), vegOnly);
+    const line = toFoodLine(item, rows.filter(row => row.restaurant_id === undefined || String(row.restaurant_id) === storeId), vegOnly, store);
     if (line) lines.push(line);
   }
   return mergeLines(lines);
@@ -88,95 +86,80 @@ const describe = (restaurant: Data) =>
 
 const isOpen = (restaurant: Data) => restaurant.availabilityStatus === 'OPEN';
 
-async function planFood(call: ToolCall, addressId: string, meal: WantedMeal, isLate: () => boolean) {
+async function planFood(call: ToolCall, addressId: string, meal: WantedMeal): Promise<{ original: RelivePlan['original']; basket?: Basket }> {
   const found = await searchRows(call, 'search_restaurants', { addressId, query: meal.store }, 'restaurants');
   // A saved id is exact. Without one, only the same name counts, so another place is never passed off as the original.
   const home = found.find(restaurant => meal.storeId && String(restaurant.id) === meal.storeId)
     ?? (meal.storeId ? undefined : found.find(restaurant => sameName(String(restaurant.name), meal.store)));
+  if (!home) return { original: { store: meal.store, state: 'not_found' } };
 
-  const original: RelivePlan['original'] = {
-    store: meal.store,
-    state: !home ? 'not_found' : isOpen(home) ? 'open' : 'closed',
-    opensAt: home && !isOpen(home) ? text(home.nextOpenTime) : undefined,
-  };
-
-  if (home && isOpen(home)) {
-    const lines = await findLines(call, addressId, String(home.id), meal.items, meal.vegOnly);
-    if (lines.length) {
-      const basket: Basket = { server: 'food', store: String(home.name), storeId: String(home.id), detail: describe(home), isOriginalStore: true, lines };
-      return { original, basket };
-    }
-  }
-
-  return { original, basket: await findElsewhere(call, addressId, meal, String(home?.id ?? meal.storeId ?? ''), isLate) };
+  const shop = { store: String(home.name), storeId: String(home.id), detail: describe(home) };
+  if (!isOpen(home)) return { original: { ...shop, state: 'closed', opensAt: text(home.nextOpenTime) } };
+  const lines = await findLines(call, addressId, shop.storeId, meal);
+  return { original: { ...shop, state: 'open' }, basket: lines.length ? { server: 'food', ...shop, lines } : undefined };
 }
 
-/** The open restaurant nearby that has the most of this meal. */
-async function findElsewhere(call: ToolCall, addressId: string, meal: WantedMeal, skipId: string, isLate: () => boolean): Promise<Basket | undefined> {
-  const main = meal.items[0];
-  if (!main) return undefined;
-  const mainName = meal.vegOnly ? withoutMeat(main.name) : main.name;
-  const dishes = await searchRows(call, 'search_menu', { addressId, query: mainName, ...(meal.vegOnly ? { vegFilter: 1 } : {}) }, 'items');
-  const candidates = new Map<string, string>();
-  for (const dish of dishes) {
-    const id = text(dish.restaurant_id);
-    if (id && id !== skipId && dish.restaurant_name && likeness(mainName, String(dish.name)) > 0) candidates.set(id, String(dish.restaurant_name));
-  }
-
-  let best: Basket | undefined;
-  for (const [id, name] of [...candidates].slice(0, OTHER_RESTAURANTS_TO_TRY)) {
-    if (isLate()) break;
-    const matches = await searchRows(call, 'search_restaurants', { addressId, query: name }, 'restaurants');
-    const restaurant = matches.find(match => String(match.id) === id);
-    if (!restaurant || !isOpen(restaurant)) continue;
-    const lines = await findLines(call, addressId, id, meal.items, meal.vegOnly);
-    if (lines.length > (best?.lines.length ?? 0)) {
-      best = { server: 'food', store: name, storeId: id, detail: describe(restaurant), isOriginalStore: false, lines };
-    }
-    if (lines.length === meal.items.length) break;
-  }
-  return best;
-}
-
-async function planInstamart(call: ToolCall, addressId: string, items: WantedItem[], isOriginalStore: boolean, vegOnly = false): Promise<Basket | undefined> {
+async function planInstamart(call: ToolCall, addressId: string, { items, vegOnly = false }: WantedMeal): Promise<Basket | undefined> {
   const lines: BasketLine[] = [];
   for (const item of items) {
     const line = toInstamartLine(item, await searchRows(call, 'search_products', { addressId, query: vegOnly ? withoutMeat(item.name) : item.name }, 'products'), vegOnly);
     if (line) lines.push(line);
   }
-  return lines.length ? { server: 'im', store: 'Instamart', isOriginalStore, lines: mergeLines(lines) } : undefined;
+  return lines.length ? { server: 'im', store: 'Instamart', lines: mergeLines(lines) } : undefined;
 }
 
-/** Works out how to have a past meal again right now. Reads only: no cart is touched. */
+/**
+ * Works out how to have a past meal again right now. Reads only: no cart is touched.
+ * What isn't there is reported as missing, and nothing else is suggested for it.
+ */
 export async function planRelive(token: string, addressId: string, meal: WantedMeal): Promise<RelivePlan> {
   const calls: ToolCallRecord[] = [];
-  const started = Date.now();
-  const isLate = () => Date.now() - started > PLAN_BUDGET_MS;
-  const baskets: Basket[] = [];
-  let original: RelivePlan['original'] = { store: meal.store, state: 'open' };
-  const stillMissing = () => {
-    const covered = new Set(baskets.flatMap(basket => basket.lines.flatMap(line => line.wanted.split(', '))));
-    return meal.items.filter(item => !item.name.split(', ').every(part => covered.has(part)));
-  };
+  const wanted = { ...meal, items: meal.items.slice(0, MAX_ITEMS) };
+  const { original, basket } = meal.category === 'Food'
+    ? await withServer('food', token, call => planFood(call, addressId, wanted), calls)
+    : { original: { store: meal.store, state: 'open' as const }, basket: await withServer('im', token, call => planInstamart(call, addressId, wanted), calls) };
 
-  if (meal.category === 'Food') {
-    const food = await withServer('food', token, call => planFood(call, addressId, { ...meal, items: meal.items.slice(0, MAX_ITEMS) }, isLate), calls);
-    original = food.original;
-    if (food.basket) baskets.push(food.basket);
+  const covered = new Set(basket?.lines.flatMap(line => [line.wanted, ...line.wanted.split(', ')]));
+  const missing = meal.items.map(item => item.name).filter(name => !covered.has(name));
+  return { original, baskets: basket ? [basket] : [], missing, calls };
+}
+
+const toMenuItem = (item: Data): MenuItem => ({
+  id: String(item.id),
+  name: plainName(String(item.name)),
+  price: Number(item.price) || undefined,
+  isVeg: item.isVeg === undefined ? undefined : Number(item.isVeg) > 0,
+  isAvailable: isInStock(item.inStock),
+});
+
+/** One page of a restaurant's own menu, in the restaurant's order. */
+export function readMenu(token: string, addressId: string, storeId: string, page: number): Promise<MenuPage> {
+  return withServer('food', token, async call => {
+    const menu = await call('get_restaurant_menu', { addressId, restaurantId: storeId, page, pageSize: 8 });
+    const sections = ((menu.categories ?? []) as Data[]).flatMap(category => (category.subcategories ?? [category]) as Data[]);
+    return {
+      sections: sections.map(section => ({ title: String(section.title ?? ''), items: ((section.items ?? []) as Data[]).map(toMenuItem) })).filter(section => section.items.length > 0),
+      hasMore: menu.hasMore === true,
+    };
+  });
+}
+
+/** What the person searched for, as lines ready for the basket. With `itemId`, only that one dish. */
+export function findItems(token: string, { addressId, storeId, query, itemId }: { addressId: string; storeId?: string; query: string; itemId?: string }): Promise<BasketLine[]> {
+  const picked = (line: BasketLine | null) => (line ? [{ ...line, isPicked: true, same: true }] : []);
+  if (!storeId) {
+    return withServer('im', token, async call => {
+      const { products = [] } = await call('search_products', { addressId, query });
+      return (products as Data[]).flatMap(product => ((product.variations ?? []) as Data[]).flatMap(variation =>
+        picked(toInstamartLine({ name: String(variation.displayName || product.displayName), quantity: 1 }, [{ ...product, variations: [variation] }]))));
+    });
   }
-
-  if (stillMissing().length && !isLate()) {
-    try {
-      const groceries = await withServer('im', token, call => planInstamart(call, addressId, stillMissing().slice(0, MAX_ITEMS), meal.category === 'Instamart', meal.vegOnly), calls);
-      if (groceries) baskets.push(groceries);
-    } catch (error) {
-      // Instamart is only a backup for a food order, so its failure shouldn't hide the food.
-      if (error instanceof SwiggyAuthError || !baskets.length) throw error;
-      console.error('Instamart search failed:', (error as Error).message);
-    }
-  }
-
-  return { original, baskets, missing: stillMissing().map(item => item.name), calls };
+  return withServer('food', token, async call => {
+    const { items = [] } = await call('search_menu', { addressId, query, restaurantIdOfAddedItem: storeId });
+    return (items as Data[])
+      .filter(row => (row.restaurant_id === undefined || String(row.restaurant_id) === storeId) && (!itemId || String(row.menu_item_id) === itemId))
+      .flatMap(row => picked(toFoodLine({ name: String(row.name), quantity: 1, choice: { itemId: String(row.menu_item_id) } }, [row])));
+  });
 }
 
 /** Food nests the cart one level deeper than Instamart does. */

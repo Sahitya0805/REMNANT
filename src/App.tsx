@@ -74,6 +74,7 @@ export function App() {
   const [loginDish, setLoginDish] = useState(0);
   const [reliveMemory, setReliveMemory] = useState<OrderMemory | null>(null);
   const [remix, setRemix] = useState<Remix>({});
+  const [orderShows, setOrderShows] = useState<StageItem | null>(null);
   const [isSent, setIsSent] = useState(false);
   const [tableMemory, setTableMemory] = useState<OrderMemory | null>(null);
   const [game, setGame] = useState<Game | 'list' | null>(null);
@@ -114,7 +115,7 @@ export function App() {
   // Home opens on the next occasion if one is near, or else on the latest order.
   const shown = memories.find(memory => memory.id === shownId) ?? nextOccasion(memories)?.memory ?? memories[0];
 
-  const stageItems = memories.map((memory): StageItem => ({ dish: dishFor(memory), ...photosOf(memory), isWaiting: isWaiting(memory.id) }));
+  const stageItems = memories.map((memory): StageItem => (orderShows && memory.id === reliveMemory?.id ? orderShows : { dish: dishFor(memory), ...photosOf(memory), isWaiting: isWaiting(memory.id) }));
 
   /** Loads live orders. If Swiggy can't give them, says why and leaves any loaded orders in place. */
   const syncSwiggy = useCallback(async (): Promise<'done' | 'busy' | 'sync_error'> => {
@@ -315,18 +316,21 @@ export function App() {
   };
 
   /** Marks a kept memory as ordered again. */
-  const handleOrdered = (memory: OrderMemory) => {
+  const handleOrdered = (memory: OrderMemory, hasOriginal: boolean) => {
     if (isSample) return;
+    hasNewOrder.current = true;
+    // A stand-in isn't the same meal again.
+    if (!hasOriginal) return;
     const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
     const kept = savedOrders.find(other => other.id === memory.id);
     if (kept && !kept.relivedOn?.includes(today)) {
       void handleSaveNote({ ...kept, relivedOn: [...kept.relivedOn ?? [], today] });
     }
-    hasNewOrder.current = true;
   };
 
   const closeRelive = () => {
     setReliveMemory(null);
+    setOrderShows(null);
     setTableMemory(null);
     setIsSent(false);
     // Picks up the new order. Waits until now so an expired login can't close the screen mid-order.
@@ -534,11 +538,15 @@ export function App() {
         <ReliveView
           key={reliveMemory.id}
           memory={reliveMemory}
+          memories={memories}
+          isKept={keptIds.has(reliveMemory.id)}
           firstRemix={remix}
           isSample={isSample}
           isSent={isSent}
           onSent={() => setIsSent(true)}
           onOrdered={handleOrdered}
+          onShow={setOrderShows}
+          onOpenMemory={() => { closeRelive(); setOpenId(reliveMemory.id); }}
           onClose={closeRelive}
         />
       )}

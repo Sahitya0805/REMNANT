@@ -1,4 +1,4 @@
-import type { Basket, BasketLine, Bill, PaymentChoice } from '../types/relive';
+import type { Basket, BasketLine, Bill, MenuItem, PaymentChoice } from '../types/relive';
 import type { ReliveSteps } from './relive';
 
 /** The kinds of payment Swiggy can offer. On a real order, Swiggy decides which of them appear. */
@@ -9,6 +9,12 @@ const PAYMENTS: PaymentChoice[] = [
   { id: 'practice-qr', label: 'Scan a UPI QR code', kind: 'qr' },
   { id: 'SwiggyPay', label: 'Swiggy Money', kind: 'wallet' },
   { id: 'Cash', label: 'Pay on delivery', kind: 'cash' },
+];
+const MENU: MenuItem[] = [
+  { id: 'practice-rice', name: 'Jeera Rice', price: 140, isVeg: true, isAvailable: true },
+  { id: 'practice-naan', name: 'Butter Naan', price: 60, isVeg: true, isAvailable: true },
+  { id: 'practice-tikka', name: 'Chicken Tikka', price: 280, isVeg: false, isAvailable: true },
+  { id: 'practice-lassi', name: 'Sweet Lassi', price: 90, isVeg: true, isAvailable: true },
 ];
 const MEAT = /chicken|mutton|egg|fish|prawn|pork|chashu|pepperoni|lamb|beef/i;
 const FOOD_LIMIT = 1000;
@@ -36,7 +42,7 @@ function toBill(basket: Basket): Bill {
 
 /**
  * Lets someone try the whole flow on the sample orders. It never contacts Swiggy, and the screen says so.
- * To show how gaps are filled, the last dish of a longer food order is treated as sold out.
+ * To show what happens then, the last dish of a longer food order is treated as sold out.
  */
 export const practiceRelive: ReliveSteps = {
   addresses: async () => ({ addresses: [{ id: 'practice', label: 'Home', line: 'A made-up address for practice' }] }),
@@ -56,17 +62,29 @@ export const practiceRelive: ReliveSteps = {
     // The samples don't say which dishes are veg, so practice can only leave out the ones named after meat.
     const items = vegOnly ? memory.items.filter(item => !MEAT.test(item.name)) : memory.items;
     const lines = items.map(toLine);
-    const soldOut = isFood && lines.length > 1 ? lines.pop() : undefined;
-    const missing = memory.items.filter(item => !items.includes(item)).map(item => item.name);
-    if (!lines.length) return { original: { store: memory.restaurantOrStore, state: 'open' }, baskets: [], missing, calls: [] };
+    if (isFood && lines.length > 1) lines.pop();
+    const missing = memory.items.map(item => item.name).filter(name => !lines.some(line => line.name === name));
+    const original = { store: memory.restaurantOrStore, storeId: isFood ? 'practice' : undefined, state: 'open' as const };
+    if (!lines.length) return { original, baskets: [], missing, calls: [] };
     const baskets: Basket[] = [{
       server: isFood ? 'food' : 'im',
       store: isFood ? memory.restaurantOrStore : 'Instamart',
-      isOriginalStore: true,
       lines,
     }];
-    if (soldOut) baskets.push({ server: 'im', store: 'Instamart', isOriginalStore: false, lines: [{ ...soldOut, same: false }] });
-    return { original: { store: memory.restaurantOrStore, state: 'open' }, baskets, missing, calls: [] };
+    return { original, baskets, missing, calls: [] };
+  },
+
+  async menu() {
+    await pause(500);
+    return { sections: [{ title: 'Made-up menu for practice', items: MENU }], hasMore: false };
+  },
+
+  async find(_addressId, _storeId, query, itemId) {
+    await pause(300);
+    return MENU.filter(item => (itemId ? item.id === itemId : item.name.toLowerCase().includes(query.trim().toLowerCase()))).map(item => ({
+      wanted: item.name, name: item.name, quantity: 1, price: item.price, isVeg: item.isVeg, options: [], same: true, isPicked: true,
+      cart: { spinId: item.id, skuId: item.id, quantity: 1 },
+    }));
   },
 
   async cart(_addressId, basket) {

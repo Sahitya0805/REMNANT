@@ -1,13 +1,27 @@
 import type { BasketLine, PastChoice, WantedItem } from '../../src/types/relive.js';
-import { photoUrl } from './items.js';
+import { photoUrl, plainName } from './items.js';
 
 const FILLER = new Set(['with', 'and', 'the', 'of', 'in', 'a', 'pack', 'set', 'fresh']);
 const SIZE = /^\d+(\.\d+)?(g|gm|gms|kg|ml|l|ltr|pc|pcs)$/;
 const NON_VEG = new Set(['chicken', 'mutton', 'egg', 'fish', 'prawn', 'beef', 'pork', 'lamb', 'keema', 'meat', 'bacon', 'ham', 'crab', 'seafood', 'turkey', 'pepperoni']);
 
+/** Says nothing about what the dish is. */
+const PRAISE = new Set(['spl', 'special', 'signature', 'famous']);
+/** What a dish is, as opposed to what is in it. A paneer dosa and a paneer 65 share the paneer, but not this. */
+const KINDS = new Set((
+  'dosa idli vada uttapam appam pongal upma biryani pulao rice khichdi noodle ramen pasta spaghetti lasagna soup salad '
+  + 'pizza burger sandwich roll wrap taco burrito quesadilla shawarma momo samosa pakora 65 manchurian fry tikka kebab '
+  + 'paratha naan roti kulcha chapati puri bhaji bhature thali curry '
+  + 'cake pastry brownie cookie muffin cupcake croissant donut waffle pancake pie sundae kulfi jamun halwa ladoo barfi jalebi rasmalai '
+  + 'shake milkshake smoothie lassi juice coffee tea chai latte cappuccino mojito lemonade'
+).split(' '));
+const SPELLINGS: Record<string, string> = {
+  dosai: 'dosa', idly: 'idli', vadai: 'vada', biriyani: 'biryani', briyani: 'biryani', poori: 'puri', parantha: 'paratha', laddu: 'ladoo', laddoo: 'ladoo', jamoon: 'jamun',
+};
+
 const singular = (word: string) => (word.length > 3 && word.endsWith('s') && !word.endsWith('ss') ? word.slice(0, -1) : word);
 const words = (name: string) =>
-  (name.toLowerCase().match(/[\p{L}\p{N}.]+/gu) ?? []).filter(word => !FILLER.has(word) && !SIZE.test(word)).map(singular);
+  (name.toLowerCase().match(/[\p{L}\p{N}.]+/gu) ?? []).filter(word => !FILLER.has(word) && !SIZE.test(word)).map(singular).map(word => SPELLINGS[word] ?? word);
 
 const hasMeat = (name: string) => words(name).some(word => NON_VEG.has(word));
 
@@ -25,15 +39,32 @@ export function likeness(wanted: string, found: string): number {
   return score >= 0.6 ? score : 0;
 }
 
-/** The closest match by name. Among equals, the one with the fewest extra words, then Swiggy's own order. */
-export function closest<T>(wanted: string, found: T[], nameOf: (item: T) => string): T | undefined {
+/**
+ * How well a live dish stands in for a past one. It has to be the same kind of dish, and the words
+ * that only name the restaurant or praise the dish don't count towards it.
+ */
+export function standsIn(wanted: string, found: string, store = ''): number {
+  const all = words(wanted);
+  const kind = all.findLast(word => KINDS.has(word));
+  if (kind && !words(found).includes(kind)) return 0;
+  const storeWords = words(store);
+  const telling = all.filter(word => !PRAISE.has(word) && (word === kind || !storeWords.includes(word)));
+  return likeness((telling.length ? telling : all).join(' '), found);
+}
+
+/** The closest match. Among equals, the one with the most words in common, then the fewest extra words, then Swiggy's own order. */
+export function closest<T>(wanted: string, found: T[], nameOf: (item: T) => string, store?: string): T | undefined {
   return found
-    .map((item, index) => ({ item, index, score: likeness(wanted, nameOf(item)), extra: words(nameOf(item)).length }))
+    .map((item, index) => ({ item, index, score: standsIn(wanted, nameOf(item), store), shared: likeness(wanted, nameOf(item)), extra: words(nameOf(item)).length }))
     .filter(candidate => candidate.score > 0)
-    .sort((a, b) => b.score - a.score || a.extra - b.extra || a.index - b.index)[0]?.item;
+    .sort((a, b) => b.score - a.score || b.shared - a.shared || a.extra - b.extra || a.index - b.index)[0]?.item;
 }
 
 export const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/** Only the same dish counts, not one that is merely close: every word both ways. */
+export const isSameDish = (a: string, b: string) =>
+  sameName(plainName(a), plainName(b)) || (likeness(plainName(a), plainName(b)) === 1 && likeness(plainName(b), plainName(a)) === 1);
 
 /** Swiggy sends stock as true/false, 1/0 or "1"/"0", and leaves it out when there's nothing to say. */
 export const isInStock = (value: unknown) => value === undefined || value === null || value === true || Number(value) > 0;
@@ -126,12 +157,16 @@ export function pickOptions(item: Record<string, any>, past?: PastChoice, vegOnl
   };
 }
 
-/** Turns search_menu rows into a basket line, or null if nothing in stock is close enough. */
-export function toFoodLine(wanted: WantedItem, rows: Record<string, any>[], vegOnly = false): BasketLine | null {
+/**
+ * Turns search_menu rows into a basket line, or null if that dish isn't there. Another dish is never
+ * put in its place, except the veg version when the person asks for veg only.
+ */
+export function toFoodLine(wanted: WantedItem, rows: Record<string, any>[], vegOnly = false, store?: string): BasketLine | null {
   // Veg only means marked veg by the restaurant, not just missing a mark.
   const available = rows.filter(row => row.menu_item_id !== undefined && isInStock(row.inStock) && (!vegOnly || Number(row.isVeg) > 0));
   const exact = available.find(row => String(row.menu_item_id) === wanted.choice?.itemId);
-  const item = exact ?? closest(vegOnly ? withoutMeat(wanted.name) : wanted.name, available, row => String(row.name));
+  const item = exact ?? available.find(row => isSameDish(wanted.name, String(row.name)))
+    ?? (vegOnly && hasMeat(wanted.name) ? closest(withoutMeat(wanted.name), available, row => String(row.name), store) : undefined);
   const picked = item && pickOptions(item, wanted.choice, vegOnly);
   if (!item || !picked) return null;
   return {
@@ -150,7 +185,7 @@ export function toFoodLine(wanted: WantedItem, rows: Record<string, any>[], vegO
 const vegMark = (classifier: unknown) =>
   /non/i.test(String(classifier ?? '')) ? false : /^veg/i.test(String(classifier ?? '')) ? true : undefined;
 
-/** Turns search_products results into a basket line, or null if nothing in stock is close enough. */
+/** Turns search_products results into a basket line, or null if that product isn't there. */
 export function toInstamartLine(wanted: WantedItem, products: Record<string, any>[], vegOnly = false): BasketLine | null {
   const variations = products.flatMap(product =>
     (product.variations ?? [])
@@ -158,7 +193,8 @@ export function toInstamartLine(wanted: WantedItem, products: Record<string, any
         && !(vegOnly && vegMark(variation.vegClassifier) === false))
       .map((variation: any) => ({ ...variation, name: String(variation.displayName || product.displayName) }))
   ) as Record<string, any>[];
-  const best = closest(vegOnly ? withoutMeat(wanted.name) : wanted.name, variations, variation => variation.name);
+  const best = variations.find(variation => sameName(wanted.name, variation.name)) ?? variations.find(variation => isSameDish(wanted.name, variation.name))
+    ?? (vegOnly && hasMeat(wanted.name) ? closest(withoutMeat(wanted.name), variations, variation => variation.name) : undefined);
   if (!best) return null;
   const size = wanted.name.toLowerCase().replace(/\s+(?=(g|gm|kg|ml|l)\b)/g, '').match(/\d+(\.\d+)?(g|gm|kg|ml|l)\b/)?.[0];
   const sameSize = size && variations.find(variation =>

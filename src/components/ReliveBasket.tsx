@@ -2,9 +2,11 @@ import React, { useEffect, useState } from 'react';
 import { Minus, Plus } from 'lucide-react';
 import type { AddressOption, Basket, Bill, PaymentChoice, PaymentRef, PlaceResult } from '../types/relive';
 import type { ReliveSteps } from '../ai/relive';
+import { isSwap } from '../ai/inOrder';
 import { SignedOutError } from '../utils/ask';
 import { OrderTracker } from './OrderTracker';
 import { PoweredBy } from './PoweredBy';
+import { VegMark } from './VegMark';
 
 type Stage =
   | { at: 'review' }
@@ -18,7 +20,9 @@ type Stage =
 
 interface ReliveBasketProps {
   basket: Basket;
-  startAt: number[];
+  /** How many of each line, kept by the screen around this so it can show what is in the order. */
+  quantities: number[];
+  onQuantities: (quantities: number[]) => void;
   /** What is left of the budget the person asked for, if they gave one. */
   budget?: number;
   vegOnly: boolean;
@@ -43,23 +47,11 @@ const HOW_IT_PAYS: Partial<Record<PaymentChoice['kind'], string>> = {
   wallet: 'Taken from your balance',
 };
 
-/** The square mark that Indian food labels use. */
-const VegMark: React.FC<{ isVeg?: boolean }> = ({ isVeg }) => {
-  if (isVeg === undefined) return null;
-  const colour = isVeg ? '#1E8E3E' : '#B3261E';
-  return (
-    <span role="img" aria-label={isVeg ? 'Veg' : 'Non-veg'} className="mt-1 w-4 h-4 shrink-0 border-2 rounded-sm bg-white flex items-center justify-center" style={{ borderColor: colour }}>
-      <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: colour }} />
-    </span>
-  );
-};
-
 const pause = (ms: number) => new Promise<void>(resolve => { setTimeout(resolve, ms); });
 
 /** One order: its items, its bill, and the only button that places it. */
-export const ReliveBasket: React.FC<ReliveBasketProps> = ({ basket, startAt, budget, vegOnly, address, steps, isPractice, isWaiting, onBusy, onPlaced, onSignedOut }) => {
+export const ReliveBasket: React.FC<ReliveBasketProps> = ({ basket, quantities, onQuantities, budget, vegOnly, address, steps, isPractice, isWaiting, onBusy, onPlaced, onSignedOut }) => {
   const [stage, setStage] = useState<Stage>({ at: 'review' });
-  const [quantities, setQuantities] = useState(startAt);
   // What the order being placed costs, so it can be taken off the budget.
   const [toPay, setToPay] = useState(0);
   // What this screen last put in the Swiggy cart.
@@ -178,7 +170,7 @@ export const ReliveBasket: React.FC<ReliveBasketProps> = ({ basket, startAt, bud
   }, [paying, stopWaiting]);
 
   const setQuantity = (index: number, quantity: number) =>
-    setQuantities(current => current.map((value, position) => (position === index ? quantity : value)));
+    onQuantities(quantities.map((value, position) => (position === index ? quantity : value)));
 
   return (
     <section aria-label={`Order from ${basket.store}`} className="space-y-5">
@@ -186,11 +178,6 @@ export const ReliveBasket: React.FC<ReliveBasketProps> = ({ basket, startAt, bud
         <div>
           <h3>{basket.store}</h3>
           {basket.detail && <p className="text-base text-[var(--text-secondary)]">{basket.detail}</p>}
-          {!basket.isOriginalStore && (
-            <p className="text-base text-[var(--accent-text)] font-medium">
-              {basket.server === 'im' ? 'Fills in what the restaurant no longer has' : 'Standing in for the original restaurant'}
-            </p>
-          )}
         </div>
         <PoweredBy server={basket.server} />
       </div>
@@ -210,7 +197,7 @@ export const ReliveBasket: React.FC<ReliveBasketProps> = ({ basket, startAt, bud
                     {line.options.length > 0 && <p className="text-base text-[var(--text-secondary)]">{line.options.join(', ')}</p>}
                     {vegOnly && line.isVeg === undefined && <p className="text-base text-[var(--accent-text)]">{isPractice ? 'Sample orders have no veg mark' : `${service} shows no veg mark for this one`}</p>}
                     {!line.same && line.name !== line.wanted && <p className="text-base text-[var(--accent-text)]">Instead of {line.wanted}</p>}
-                    {!line.same && line.name === line.wanted && basket.isOriginalStore && (
+                    {!line.same && line.name === line.wanted && (
                       <p className="text-base text-[var(--accent-text)]">Size, extras or quantity may differ from last time</p>
                     )}
                   </div>
@@ -268,6 +255,9 @@ export const ReliveBasket: React.FC<ReliveBasketProps> = ({ basket, startAt, bud
               <dt>To pay</dt><dd>₹{stage.bill.toPay}</dd>
             </div>
           </dl>
+          {chosen.lines.filter(isSwap).map(line => (
+            <p key={line.name} className="text-base text-[var(--accent-text)] font-medium">{line.name} is a stand-in for {line.wanted}.</p>
+          ))}
           {budget !== undefined && stage.bill.toPay > budget && (
             <p role="alert" className="font-semibold text-[var(--accent-text)]">With delivery and taxes, this is ₹{Math.ceil(stage.bill.toPay - budget)} over your budget.</p>
           )}
